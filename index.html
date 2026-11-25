@@ -2212,7 +2212,7 @@ window.dash = (() => {
     // Header: how many are left and when the blade falls next
     const head = mk('div', 'gl-head');
     const big = mk('div', 'gl-count'); big.append(mk('b', null, String(alive.length)), mk('span', null, 'of ' + rows.length + ' still alive'));
-    const next = mk('div', 'gl-next'); next.append(mk('span', 'gl-k', alive.length === 2 ? 'Final blade falls' : 'Next blade falls'), mk('b', null, 'Week ' + (lastWk + 1)));
+    const next = mk('div', 'gl-next'); next.append(mk('span', 'gl-k', alive.length === 2 ? 'Final blade falls' : alive.length === 1 ? 'Guillotine decided' : 'Next blade falls'), mk('b', null, 'Week ' + (alive.length === 1 ? lastWk : lastWk + 1)));
     const track = mk('div', 'gl-track'); const cuts = rows.length - 1;
     for (let i = 0; i < cuts; i++) { const t = mk('span', 'gl-tick' + (i < out.length ? ' cut' : '')); track.append(t); }
     const trackWrap = mk('div', 'gl-trackwrap'); trackWrap.append(track, mk('span', 'gl-k', out.length + ' of ' + cuts + ' cuts made'));
@@ -2240,9 +2240,9 @@ window.dash = (() => {
     stats.sort((a, b) => a.avg - b.avg);
     const grid = mk('div', 'gl-alive');
     stats.forEach((s, i) => {
-      const c = mk('div', 'gl-card' + (i === 0 ? ' danger' : '') + (s.m === LG_ME ? ' me' : '') + (s.m === lgFocus() ? ' focus' : ''));
+      const c = mk('div', 'gl-card' + (i === 0 && alive.length > 1 ? ' danger' : '') + (s.m === LG_ME ? ' me' : '') + (s.m === lgFocus() ? ' focus' : ''));
       const top = mk('div', 'gl-card-top');
-      top.append(lgTag(s.m), mk('span', 'gl-badge', i === 0 ? 'Next in line' : 'Alive'));
+      top.append(lgTag(s.m), mk('span', 'gl-badge', alive.length === 1 ? 'Winner' : i === 0 ? 'Next in line' : 'Alive'));
       const meter = mk('div', 'gl-meter'); const fill = mk('span'); fill.style.width = Math.round(12 + s.risk * 88) + '%'; meter.append(fill);
       const facts = mk('div', 'gl-facts');
       const f = (k, v) => { const d = mk('div'); d.append(mk('span', null, k), mk('b', null, v)); facts.append(d); };
@@ -2264,6 +2264,12 @@ window.dash = (() => {
       fallen.append(c);
     });
     let fin = null;
+    if (alive.length === 1) {
+      const wn = alive[0].manager, wsc = W.map((wk) => scoreOf(wn, wk)).filter((v) => v != null);
+      fin = mk('div', 'gl-finale'); fin.append(mk('div', 'gl-fin-k', 'Guillotine winner'));
+      const wside = mk('div', 'gl-fin-side'); wside.append(lgTag(wn), mk('div', 'gl-fin-avg', '$50'), mk('div', 'gl-fin-sub', 'last team standing · average ' + d3.mean(wsc).toFixed(1)));
+      fin.append(wside);
+    }
     if (alive.length === 2) {
       fin = mk('div', 'gl-finale'); fin.append(mk('div', 'gl-fin-k', 'The finale'));
       const frow = mk('div', 'gl-fin-row');

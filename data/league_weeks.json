@@ -718,5 +718,77 @@
 "manager": "Eric-Jan",
 "score": 161.66,
 "median": 128.29
+},
+{
+"week": 11,
+"manager": "Gevers",
+"score": 124.66,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Carlier",
+"score": 77.7,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "André",
+"score": 122.7,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Wesley",
+"score": 99.44,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Darryl",
+"score": 125.36,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Dennis",
+"score": 101.84,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Matt",
+"score": 87.92,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Ylon",
+"score": 143.06,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Connor",
+"score": 176.7,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Eric-Jan",
+"score": 108.4,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Melvin",
+"score": 100.36,
+"median": 116.22
+},
+{
+"week": 11,
+"manager": "Thijs",
+"score": 126.5,
+"median": 116.22
 }
 ]

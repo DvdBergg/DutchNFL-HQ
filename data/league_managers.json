@@ -28,18 +28,18 @@
 },
 {
 "manager": "Darryl",
-"median_wins": 2,
-"h2h_wins": 2,
-"total_wins": 4,
+"median_wins": 3,
+"h2h_wins": 3,
+"total_wins": 6,
 "dashboard_team": "Darryl",
 "guillotine_out_week": 8,
 "paid": true
 },
 {
 "manager": "Gevers",
-"median_wins": 8,
-"h2h_wins": 6,
-"total_wins": 14,
+"median_wins": 9,
+"h2h_wins": 7,
+"total_wins": 16,
 "dashboard_team": "Gevers",
 "guillotine_out_week": 10,
 "paid": true
@@ -50,23 +50,23 @@
 "h2h_wins": 7,
 "total_wins": 14,
 "dashboard_team": "Dennis",
-"guillotine_out_week": null,
+"guillotine_out_week": 11,
 "paid": true
 },
 {
 "manager": "André",
-"median_wins": 3,
-"h2h_wins": 2,
-"total_wins": 5,
+"median_wins": 4,
+"h2h_wins": 3,
+"total_wins": 7,
 "dashboard_team": "",
 "guillotine_out_week": 2,
 "paid": true
 },
 {
 "manager": "Connor",
-"median_wins": 5,
-"h2h_wins": 7,
-"total_wins": 12,
+"median_wins": 6,
+"h2h_wins": 8,
+"total_wins": 14,
 "dashboard_team": "Connor",
 "guillotine_out_week": 5,
 "paid": true
@@ -91,18 +91,18 @@
 },
 {
 "manager": "Thijs",
-"median_wins": 2,
-"h2h_wins": 4,
-"total_wins": 6,
+"median_wins": 3,
+"h2h_wins": 5,
+"total_wins": 8,
 "dashboard_team": "",
 "guillotine_out_week": 9,
 "paid": true
 },
 {
 "manager": "Ylon",
-"median_wins": 8,
-"h2h_wins": 7,
-"total_wins": 15,
+"median_wins": 9,
+"h2h_wins": 8,
+"total_wins": 17,
 "dashboard_team": "",
 "guillotine_out_week": 7,
 "paid": true
