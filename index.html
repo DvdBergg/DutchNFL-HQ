@@ -860,7 +860,7 @@ window.dash = (() => {
         <div class="ff-tile lg-shot-only"><span class="ff-tile-label">Season high</span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_weeks" data-field="high">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_weeks" data-field="high-sub">—</span></div>
         <div class="ff-tile alert"><span class="ff-tile-label">Beat the Median · week <span data-draw="lg-tile" data-source="league_managers league_weeks" data-field="wk">—</span></span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="btm-wk">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="btm-wk-sub">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="btm-season">—</span></div>
         <div class="ff-tile"><span class="ff-tile-label">Out of the Guillotine · week <span data-draw="lg-tile" data-source="league_managers league_weeks" data-field="wk">—</span></span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="wcut">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="gl-exit-sub">—</span></div>
-        <div class="ff-tile"><span class="ff-tile-label">Guillotine alive</span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="alive">—</span></div>
+        <div class="ff-tile"><span class="ff-tile-label" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="alive-label">Guillotine alive</span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="alive">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="alive-sub"></span></div>
         <div class="ff-tile"><span class="ff-tile-label">Prize pool</span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_awards league_managers" data-field="pool">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_awards league_managers" data-field="pool-split">—</span></div>
       </div>
       </div>
@@ -2102,7 +2102,12 @@ window.dash = (() => {
       if (f === 'btm-season') el.textContent = lead.length ? 'Season leader: ' + lead.map((r) => r.manager).join(', ') + ' (' + lead[0].total_wins + '-' + lead[0].losses + ')' : '—';
       if (f === 'gl-exit-sub') el.textContent = cutM2 ? (cutW ? fmtPts(cutW.score) + ' pts' : '') : 'No cut yet';
     }
-    if (f === 'alive') el.textContent = rows.filter((r) => !r.guillotine_out_week).length + ' of ' + rows.length;
+    if (f === 'alive' || f === 'alive-label' || f === 'alive-sub') {
+      const al = rows.filter((r) => !r.guillotine_out_week);
+      if (f === 'alive') el.textContent = al.length === 1 ? al[0].manager : al.length + ' of ' + rows.length;
+      if (f === 'alive-label') el.textContent = al.length === 1 ? 'Guillotine winner' : 'Guillotine alive';
+      if (f === 'alive-sub') el.textContent = al.length === 1 ? 'Last team standing · $50' : '';
+    }
   });
 
   const LG_ICON = {
@@ -2281,7 +2286,7 @@ window.dash = (() => {
       });
       fin.append(frow, mk('div', 'gl-fin-note', 'The lowest score in week ' + (lastWk + 1) + ' is out. The other one wins the Guillotine and $50.'));
     }
-    box.append(head, ...(fin ? [fin] : []), mk('div', 'lg-g-label', 'Still in the race'), grid, mk('div', 'lg-g-label', 'The fallen'), fallen);
+    box.append(head, ...(fin ? [fin] : []), ...(alive.length === 1 ? [] : [mk('div', 'lg-g-label', 'Still in the race'), grid]), mk('div', 'lg-g-label', 'The fallen'), fallen);
     el.replaceChildren(box);
   });
 
