@@ -7,6 +7,10 @@
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
   const sv = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.append(n); return n; };
+  const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const MINE_KEY = 'dnfl-myhorse';
+  const loadMine = () => { try { return localStorage.getItem(MINE_KEY) || ''; } catch (e) { return ''; } };
+  const saveMine = (v) => { try { if (v) localStorage.setItem(MINE_KEY, v); else localStorage.removeItem(MINE_KEY); } catch (e) {} };
   const btn = (cls, txt) => { const b = el('button', 'dr-btn ' + cls, txt); b.type = 'button'; return b; };
 
   // Deterministic random numbers (mulberry32): same seed, same sequence, in every browser.
@@ -83,10 +87,11 @@
 
   dash.draw('dr-race', {
     mount(root) {
-      const st = {race: null, raf: 0, w: 0, official: null, canEdit: false, db: null, unlocked: false, lastKey: '', subs: []};
+      const st = {mine: loadMine(), race: null, raf: 0, w: 0, official: null, canEdit: false, db: null, unlocked: false, lastKey: '', subs: []};
       const wrap = el('div', 'dr-wrap');
       const top = el('div', 'dr-top'); st.badge = el('span', 'dr-badge'); st.status = el('span', 'dr-status'); top.append(st.badge, st.status);
       st.stage = el('div', 'dr-stage'); st.svg = sv('svg', {class: 'dr-svg', role: 'img', 'aria-label': 'Race track'}); st.count = el('div', 'dr-count'); st.count.hidden = true; st.stage.append(st.svg, st.count);
+      st.hint = el('p', 'dr-hint');
       st.call = el('p', 'dr-call'); st.call.setAttribute('aria-live', 'polite');
       st.board = el('ol', 'dr-board');
       const ctrl = el('div', 'dr-ctrl');
@@ -104,9 +109,11 @@
       st.org.append(orow, st.confirm, st.orgMsg);
       st.result = el('div', 'dr-result'); st.result.hidden = true;
       st.foot = el('p', 'dr-foot');
-      wrap.append(top, st.stage, st.call, st.board, ctrl, st.org, st.result, st.foot);
+      wrap.append(top, st.stage, st.hint, st.call, st.board, ctrl, st.org, st.result, st.foot);
       root.replaceChildren(wrap);
 
+      st.hintText = () => { st.hint.textContent = st.mine ? 'Following ' + st.mine + '. Tap the name again to stop.' : 'Tap your name on the left to follow your horse.'; };
+      st.hintText();
       const names = () => { const d = dash.data('league_managers'); return d.status === 'ok' ? d.data.map((r) => r.manager).sort((a, b) => a.localeCompare(b, 'en')) : []; };
       st.names = names;
 
@@ -122,6 +129,8 @@
         sv('rect', {x: gut, y: top - 4, width: w - gut, height: N * lh + 8, rx: 10, class: 'dr-turf'}, s);
         runners.forEach((m, i) => {
           sv('rect', {x: gut, y: top + i * lh, width: w - gut, height: lh, class: i % 2 ? 'dr-lane b' : 'dr-lane'}, s);
+          sv('rect', {x: gut, y: top + i * lh, width: w - gut, height: lh, fill: SILKS[i % 12], class: 'dr-tint' + (m === st.mine ? ' mine' : '')}, s);
+          sv('rect', {x: gut, y: top + i * lh + 1, width: 3, height: lh - 2, fill: SILKS[i % 12]}, s);
         });
         // Camera: a window of the track that follows the leader; a mini map shows the whole race.
         const xr = w - 6, V = narrow ? 90 : 130;
@@ -137,8 +146,12 @@
         st.finRect = sv('rect', {y: top - 4, width: 8, height: N * lh + 8, fill: 'url(#dr-chk)'}, field);
         st.finTx = sv('text', {y: top - 6, class: 'dr-dist fin'}, field); st.finTx.textContent = 'Finish';
         runners.forEach((m, i) => {
-          sv('circle', {cx: 9, cy: top + i * lh + lh / 2, r: narrow ? 4 : 5, fill: SILKS[i % 12]}, s);
-          const t = sv('text', {x: narrow ? 18 : 20, y: top + i * lh + lh / 2 + 4, class: 'dr-name'}, s); t.textContent = m;
+          const row = sv('g', {class: 'dr-pick' + (m === st.mine ? ' mine' : ''), role: 'button', tabindex: 0, 'aria-label': 'Follow ' + m}, s);
+          sv('rect', {x: 0, y: top + i * lh, width: gut - 2, height: lh, rx: 6, class: 'dr-pick-bg'}, row);
+          sv('circle', {cx: 9, cy: top + i * lh + lh / 2, r: narrow ? 4 : 5, fill: SILKS[i % 12]}, row);
+          const t = sv('text', {x: narrow ? 18 : 20, y: top + i * lh + lh / 2 + 4, class: 'dr-name'}, row); t.textContent = m;
+          const pick = () => { st.mine = st.mine === m ? '' : m; saveMine(st.mine); st.build(st.geo.runners); st.hintText(); };
+          row.addEventListener('click', pick); row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
         });
         st.horses = runners.map((m, i) => {
           const g = sv('g', {class: 'dr-h'}, s), sc = lh / 26, coat = COATS[i % 12], silk = SILKS[i % 12];
@@ -151,11 +164,19 @@
           sv('rect', {x: 12.5, y: 9.5, width: 8, height: 5.5, rx: 1, fill: silk}, inner);
           sv('path', {d: 'M15.5 9 L21 9 L20 2.6 L16.4 3.1 Z', fill: silk}, inner);
           sv('circle', {cx: 19, cy: 1.8, r: 2.3, fill: silk, stroke: 'rgba(0,0,0,.35)', 'stroke-width': 0.6}, inner);
-          return {g, legs, y: top + i * lh};
+          const crown = sv('path', {d: 'M14.5 -1.2 L15.6 -6.2 L18 -3 L19.6 -7 L21.2 -3 L23.6 -6.2 L24.4 -1.2 Z', class: 'dr-crown', visibility: 'hidden'}, inner);
+          const mine = m === st.mine, fs = narrow ? 10 : 11, th = Math.round(lh * 0.62);
+          const tag = sv('g', {class: 'dr-tag' + (mine ? ' mine' : '')}, s);
+          const tr = sv('rect', {height: th, rx: th / 2, fill: silk}, tag);
+          const tt = sv('text', {y: th / 2 + fs * 0.36, 'font-size': fs, fill: lum(silk) > 0.6 ? '#111' : '#fff', class: 'dr-tag-t'}, tag);
+          tt.textContent = mine ? m + ' · you' : m;
+          let tw = 0; try { tw = tt.getComputedTextLength(); } catch (e) {} if (!tw) tw = tt.textContent.length * fs * 0.58;
+          const pw = Math.ceil(tw + 12); tr.setAttribute('width', pw); tt.setAttribute('x', 6);
+          return {g, legs, crown, tag, tw: pw, ty: top + i * lh + (lh - th) / 2, y: top + i * lh};
         });
         st.place(st.race ? posAt(st.race.S, st.lastSim || 0) : runners.map(() => 0));
       };
-      st.place = (pos) => {
+      st.place = (pos, leader) => {
         const G = st.geo; if (!G || !st.horses) return;
         const lead = Math.max(...pos), V = G.V, sx = (G.xr - G.x0) / V;
         const cam = Math.max(-(G.hw / sx) - 4, Math.min(DIST - 0.7 * V, lead - 0.74 * V)), X = (p) => G.x0 + (p - cam) * sx;
@@ -174,14 +195,18 @@
           const ph = p * 0.55, run = p > 0.5 && p < DIST + 28, bob = run ? Math.sin(ph * 2) * 0.8 : 0;
           hh.g.setAttribute('transform', 'translate(' + (x - G.hw) + ',' + (hh.y + 1 + bob) + ')');
           hh.g.setAttribute('opacity', behind ? 0.45 : 1);
+          const room = x - G.hw - 4 - hh.tw >= G.x0, tx = room ? x - G.hw - 4 - hh.tw : Math.min(x + 3, G.xr - hh.tw);
+          hh.tag.setAttribute('transform', 'translate(' + tx + ',' + hh.ty + ')');
+          hh.tag.setAttribute('opacity', behind ? 0.6 : 1);
+          hh.crown.setAttribute('visibility', i === leader ? 'visible' : 'hidden');
           hh.legs.forEach(([lg, lx], k) => { const a = run ? Math.sin(ph + (k % 2 ? 0 : Math.PI) + (k > 1 ? 0.8 : 0)) * 28 : 0; lg.setAttribute('transform', 'rotate(' + a.toFixed(1) + ' ' + lx + ' 15)'); });
           st.mapDots[i].setAttribute('cx', G.x0 + Math.min(1, p / DIST) * (G.xr - G.x0));
         });
       };
       st.drawBoard = (order, names) => {
-        const key = order.join(',');
+        const key = order.join(',') + '|' + st.mine;
         if (key === st.boardKey) return; st.boardKey = key;
-        st.board.replaceChildren(...order.map((i, k) => { const li = el('li', 'dr-chip'); const dot = el('span', 'dr-dot'); dot.style.background = SILKS[i % 12]; li.append(el('b', null, String(k + 1)), dot, document.createTextNode(names[i])); return li; }));
+        st.board.replaceChildren(...order.map((i, k) => { const li = el('li', 'dr-chip' + (names[i] === st.mine ? ' mine' : '')); const dot = el('span', 'dr-dot'); dot.style.background = SILKS[i % 12]; li.append(el('b', null, String(k + 1)), dot, document.createTextNode(names[i])); return li; }));
       };
       st.showResult = (r) => {
         const {S, names, mode, seed, when} = r, o = S.order;
@@ -212,9 +237,9 @@
           } else {
             st.count.hidden = now > 1.2; if (!st.count.hidden) st.count.textContent = 'Go!';
             const t = R.T.s(Math.min(now, R.T.end)); st.lastSim = t;
-            const pos = posAt(R.S, t); st.place(pos);
+            const pos = posAt(R.S, t);
             const fin = R.S.fin, order = pos.map((p, i) => i).sort((a, b) => (fin[a] <= t && fin[b] <= t ? fin[a] - fin[b] : fin[a] <= t ? -1 : fin[b] <= t ? 1 : pos[b] - pos[a]));
-            st.drawBoard(order, R.names);
+            st.place(pos, order[0]); st.drawBoard(order, R.names);
             let c = R.ev[0].x; for (const e of R.ev) if (e.t <= t) c = e.x; st.call.textContent = c;
             st.stage.classList.toggle('slow', now >= R.T.Ts && t < R.T.Te);
             if (now >= R.T.end) { st.stage.classList.remove('slow'); st.status.textContent = R.mode === 'official' ? 'The official race is done' : 'Race finished'; st.showResult(R); st.bReplay.hidden = false; return; }
@@ -235,7 +260,7 @@
           st.call.textContent = 'Watch it again with Replay.'; st.bReplay.hidden = false;
           st.showResult({S, names: o.runners, mode: 'official', seed: o.seed, when: o.startAt});
           st.lastRace = {mode: 'official', seed: o.seed, runners: o.runners};
-          st.place(S.frames[S.frames.length - 1]); st.drawBoard(S.order, o.runners);
+          st.place(S.frames[S.frames.length - 1], S.order[0]); st.drawBoard(S.order, o.runners);
         } else {
           st.badge.textContent = 'Not raced yet'; st.badge.dataset.mode = 'idle';
           st.status.textContent = st.db ? 'The official race has not been run' : 'Shared races run on the Claude dashboard';

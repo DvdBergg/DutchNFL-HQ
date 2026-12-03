@@ -52,3 +52,16 @@
 .dr-map { stroke: var(--ff-line); stroke-width: 3; stroke-linecap: round; }
 .dr-mapdot { stroke: rgba(0,0,0,.4); stroke-width: .6; }
 .dr-post.minor { stroke: rgba(255,255,255,.14); stroke-dasharray: none; }
+.dr-tint { opacity: .09; }
+.dr-tint.mine { opacity: .26; }
+.dr-pick { cursor: pointer; outline: none; }
+.dr-pick-bg { fill: transparent; }
+.dr-pick:hover .dr-pick-bg, .dr-pick:focus-visible .dr-pick-bg { fill: color-mix(in srgb, var(--ff-ink) 7%, transparent); }
+.dr-pick.mine .dr-pick-bg { fill: color-mix(in srgb, var(--ff-accent) 18%, transparent); }
+.dr-pick.mine .dr-name { fill: var(--ff-ink); font-weight: 800; }
+.dr-tag-t { font-weight: 700; }
+.dr-tag rect { stroke: rgba(0,0,0,.35); stroke-width: .8; }
+.dr-tag.mine rect { stroke: #fff; stroke-width: 2; }
+.dr-crown { fill: #ffd23f; stroke: #7a5a00; stroke-width: .5; }
+.dr-hint { margin: -4px 0 0; font-size: 12px; color: var(--ff-muted); }
+.dr-chip.mine { box-shadow: 0 0 0 2px var(--ff-accent) inset; color: var(--ff-ink); }
