@@ -17,7 +17,7 @@
 
   dash.draw('mk-app', {
     mount(root) {
-      const st = {view: 'setup', draft: null, pool: [], byId: new Map(), timer: 0, paused: false, filters: {pos: 'ALL', team: '', show: 'avail', q: '', sort: 'rank'}, sel: null, boardMode: 'full', tab: 'players', confirm: '', history: [], db: null, uid: null, reviewing: false};
+      const st = {view: 'setup', draft: null, pool: [], byId: new Map(), timer: 0, paused: false, filters: {pos: 'ALL', team: '', show: 'avail', q: '', sort: 'rank'}, sel: null, boardMode: null, tab: 'players', confirm: '', history: [], db: null, uid: null, reviewing: false};
       st.settings = E.normalizeSettings(store.get(KEY_SET) || {});
       st.wrap = el('div', 'mk-wrap');
       root.replaceChildren(st.wrap);
@@ -71,7 +71,7 @@
         const s = E.normalizeSettings(settings); store.set(KEY_SET, s); st.settings = s;
         const seed = (crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967295)) >>> 0;
         st.draft = E.createDraft(s, st.pool, seed); st.paused = false; st.autoAll = false; st.reviewing = false; st.sel = null; st.confirm = ''; st.resumable = null;
-        st.filters = {pos: 'ALL', team: '', show: 'avail', q: '', sort: 'rank'}; st.tab = 'players';
+        st.filters = {pos: 'ALL', team: '', show: 'avail', q: '', sort: 'rank'}; st.tab = 'players'; st.boardMode = null; st.roundPinned = false;
         st.view = 'room'; st.saveCur(); st.render(); st.timer = setTimeout(st.tick, 400);
       };
       st.resume = () => { st.draft = st.resumable; st.settings = st.draft.settings; st.resumable = null; st.paused = false; st.autoAll = false; st.reviewing = false; st.view = 'room'; st.render(); st.timer = setTimeout(st.tick, 300); };
@@ -190,12 +190,12 @@
         R.mid = el('section', 'mk-col mk-boardcol');
         const bh = el('div', 'mk-bhead'); bh.append(el('h3', 'mk-h', 'Draft board'));
         R.boardToggle = el('div', 'mk-chips');
-        [['full', 'Full board'], ['mine', 'My picks']].forEach(([k, l]) => { const b = btn('mk-chip', l, () => { st.boardMode = k; st.renderBoard(); }); b.dataset.k = k; R.boardToggle.append(b); });
+        [['round', 'By round'], ['full', 'Grid'], ['mine', 'My picks']].forEach(([k, l]) => { const b = btn('mk-chip', l, () => { st.boardMode = k; st.renderBoard(); }); b.dataset.k = k; R.boardToggle.append(b); });
         bh.append(R.boardToggle); R.board = el('div', 'mk-board'); R.mid.append(bh, R.board);
         // C: roster and tips
         R.right = el('section', 'mk-col mk-side');
-        R.recs = el('div', 'mk-recs'); R.roster = el('div', 'mk-rosterbox');
-        R.right.append(R.recs, R.roster);
+        R.recs = el('div', 'mk-recs'); R.more = el('div', 'mk-more'); R.roster = el('div', 'mk-rosterbox');
+        R.right.append(R.recs, R.more, R.roster);
         R.grid.append(R.left, R.mid, R.right);
         st.R = R;
         st.wrap.replaceChildren(R.top, R.confirm, R.tabs, R.grid);
@@ -204,7 +204,10 @@
       st.renderRoom = () => {
         if (st.view !== 'room' || !st.R) return;
         const R = st.R, d = st.draft, c = E.current(d), mine = d.settings.slot - 1, my = E.isUserTurn(d) && !d.done;
+        st.narrow = (st.root.clientWidth || 999) < 700;
+        if (!st.boardMode) st.boardMode = st.narrow ? 'round' : 'full';
         st.wrap.classList.toggle('mk-myturn', my && !st.reviewing);
+        st.wrap.classList.toggle('mk-narrow', st.narrow);
         // status
         R.status.replaceChildren();
         if (st.reviewing || d.done) R.status.append(el('b', 'mk-clock', 'Draft complete'), el('span', null, 'Review the full board'));
@@ -214,15 +217,17 @@
           const nx = E.userNextPick(d);
           if (nx && !my) R.status.append(el('span', 'mk-next', 'Your next pick: ' + nx.overall + ' (in ' + (nx.overall - c.overall) + ')'));
           if (st.paused) R.status.append(el('span', 'mk-paused', 'Paused'));
+          const lp = st.lastPick && st.byId.get(st.lastPick), lk = lp ? d.picks.indexOf(lp.id) : -1;
+          if (lp && lk >= 0) { const lo = E.snakeOrder(d.settings.teams, d.settings.rounds)[lk]; const t = el('span', 'mk-lastp'); t.append(document.createTextNode('Last pick: '), posTag(lp.pos), document.createTextNode(' ' + lp.name + ' · ' + (lo.team === mine ? 'you' : 'T' + (lo.team + 1)))); R.status.append(t); }
         }
         // controls
         R.ctrl.replaceChildren();
         if (st.reviewing || d.done) { R.ctrl.append(btn('mk-ghost', 'Back to results', () => { st.view = 'results'; st.render(); })); }
         else {
           R.ctrl.append(btn('mk-ghost', st.paused ? 'Resume' : 'Pause', () => { st.paused = !st.paused; if (!st.paused) st.timer = setTimeout(st.tick, 150); else st.stop(); st.renderRoom(); }));
-          const u = btn('mk-ghost', 'Undo my pick', () => { st.stop(); st.draft = E.undo(st.draft); st.saveCur(); st.paused = false; st.renderRoom(); });
+          const u = btn('mk-ghost', st.narrow ? 'Undo' : 'Undo my pick', () => { st.stop(); st.draft = E.undo(st.draft); st.saveCur(); st.paused = false; st.renderRoom(); });
           u.disabled = !d.picks.some((id, k) => E.snakeOrder(d.settings.teams, d.settings.rounds)[k].team === mine);
-          R.ctrl.append(u, btn('mk-ghost', 'Auto-finish', () => { st.autoAll = true; st.paused = false; st.tick(); }), btn('mk-ghost mk-danger', 'Restart', () => { st.confirm = 'restart'; st.renderRoom(); }));
+          R.ctrl.append(u, btn('mk-ghost', st.narrow ? 'Auto' : 'Auto-finish', () => { st.autoAll = true; st.paused = false; st.tick(); }), btn('mk-ghost mk-danger', 'Restart', () => { st.confirm = 'restart'; st.renderRoom(); }));
         }
         R.confirm.hidden = st.confirm !== 'restart';
         if (st.confirm === 'restart') {
@@ -244,6 +249,7 @@
           const r = el('div', 'mk-prow' + (taken.has(p.id) ? ' gone' : '') + (st.sel === p.id ? ' sel' : ''));
           r.tabIndex = 0;
           const nm = el('span', 'mk-pname'); nm.append(el('b', null, p.name)); const sub = el('small', null, null); sub.append(posTag(p.pos), document.createTextNode(' ' + p.team + (p.injury ? ' · ' : '')), p.injury ? el('i', 'mk-inj', p.injury) : ''); nm.append(sub);
+          nm.append(el('small', 'mk-pmeta', p.pos + p.pos_rank + ' · ADP ' + (p.adp26 ? Math.round(p.adp26) : '—') + ' · ' + Math.round(p.pts26) + " pts '26"));
           r.append(el('span', 'mk-rk', String(p.rank)), nm, el('span', 'mk-num', p.pos + p.pos_rank), el('span', 'mk-num', p.adp26 ? fmt1(p.adp26) : '—'), el('span', 'mk-num', fmt1(p.pts26)), el('span', 'mk-num dim', '—'));
           const b = btn('mk-draft', taken.has(p.id) ? 'Taken' : 'Draft', (e) => { e.stopPropagation(); st.userPick(p.id); });
           b.disabled = !my || taken.has(p.id); r.append(b);
@@ -276,6 +282,28 @@
       st.renderBoard = () => {
         const R = st.R, d = st.draft, s = d.settings, order = E.snakeOrder(s.teams, s.rounds), mine = s.slot - 1, c = E.current(d), nx = E.userNextPick(d);
         R.boardToggle.querySelectorAll('.mk-chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === st.boardMode)));
+        if (st.boardMode === 'round') {
+          const cr = c ? c.round : s.rounds;
+          if (!st.roundPinned || st.boardRound == null) st.boardRound = cr;
+          const rd = Math.min(s.rounds, Math.max(1, st.boardRound));
+          const nav = el('div', 'mk-rnav');
+          const prev = btn('mk-ghost mk-rbtn', '‹', () => { st.boardRound = rd - 1; st.roundPinned = true; st.renderBoard(); }); prev.disabled = rd <= 1; prev.setAttribute('aria-label', 'Previous round');
+          const next = btn('mk-ghost mk-rbtn', '›', () => { st.boardRound = rd + 1; st.roundPinned = true; st.renderBoard(); }); next.disabled = rd >= s.rounds; next.setAttribute('aria-label', 'Next round');
+          const lbl = el('b', 'mk-rlabel', 'Round ' + rd + ' of ' + s.rounds);
+          nav.append(prev, lbl, next);
+          if (st.roundPinned && rd !== cr && c) nav.append(btn('mk-ghost mk-rnow', 'Back to now', () => { st.roundPinned = false; st.renderBoard(); }));
+          const list = el('div', 'mk-rlist');
+          order.filter((o) => o.round === rd).forEach((o) => {
+            const k = o.overall - 1, id = d.picks[k], p = id && st.byId.get(id), me = o.team === mine;
+            const row = el('div', 'mk-rrow' + (me ? ' me' : '') + (p ? ' p-' + p.pos : '') + (c && c.overall === o.overall ? ' now' : '') + (id && id === st.lastPick ? ' last' : ''));
+            const who = el('span', 'mk-rwho'); who.append(el('b', null, me ? 'You' : 'T' + (o.team + 1)), el('small', null, me ? 'Pick ' + s.slot : E.STRATEGIES[d.strategies[o.team]].name));
+            row.append(el('span', 'mk-rno', String(o.overall)), who);
+            if (p) { const n = el('span', 'mk-pname'); n.append(el('b', null, p.name)); const sm = el('small'); sm.append(posTag(p.pos), document.createTextNode(' ' + p.team)); n.append(sm); row.append(n); }
+            else row.append(el('span', 'mk-note', c && c.overall === o.overall ? (me ? 'Your pick' : 'On the clock…') : me ? 'Your pick, coming up' : ''));
+            list.append(row);
+          });
+          R.board.replaceChildren(nav, list); return;
+        }
         if (st.boardMode === 'mine') {
           const list = el('div', 'mk-mylist');
           order.forEach((o, k) => {
@@ -313,7 +341,7 @@
       st.renderSide = () => {
         const R = st.R, d = st.draft, s = d.settings, mine = E.rosters(d, st.pool)[s.slot - 1];
         // recommendations
-        R.recs.replaceChildren();
+        R.recs.replaceChildren(); R.more.replaceChildren();
         const rec = !d.done && !st.reviewing ? E.recommend(d, st.pool) : null;
         if (rec) {
           const my = E.isUserTurn(d);
@@ -336,12 +364,13 @@
           rec.insights.forEach((t) => R.recs.append(el('p', 'mk-insight', t)));
           const bb = el('div', 'mk-bestby');
           ['QB', 'RB', 'WR', 'TE'].forEach((pos) => { const p = rec.bestBy[pos]; if (!p) return; const r = el('div', 'mk-bb'); r.append(posTag(pos), el('span', null, short(p.name)), el('small', null, '#' + p.rank)); r.addEventListener('click', () => { st.sel = p.id; st.tab = 'players'; st.renderRoom(); }); bb.append(r); });
-          R.recs.append(el('div', 'mk-sub', 'Best available by position'), bb);
-          if (rec.values.length) { const v = el('div', 'mk-values'); rec.values.forEach((p) => { const r = el('div', 'mk-bb'); r.append(posTag(p.pos), el('span', null, short(p.name)), el('small', null, 'market ' + Math.round(E.market(p)))); r.addEventListener('click', () => { st.sel = p.id; st.tab = 'players'; st.renderRoom(); }); v.append(r); }); R.recs.append(el('div', 'mk-sub', 'Value: going later than usual'), v); }
+          R.more.replaceChildren(el('h3', 'mk-h mk-more-h', 'Draft insights'));
+          R.more.append(el('div', 'mk-sub', 'Best available by position'), bb);
+          if (rec.values.length) { const v = el('div', 'mk-values'); rec.values.forEach((p) => { const r = el('div', 'mk-bb'); r.append(posTag(p.pos), el('span', null, short(p.name)), el('small', null, 'market ' + Math.round(E.market(p)))); r.addEventListener('click', () => { st.sel = p.id; st.tab = 'players'; st.renderRoom(); }); v.append(r); }); R.more.append(el('div', 'mk-sub', 'Value: going later than usual'), v); }
           const sc = el('div', 'mk-scar');
           rec.scarcity.forEach((x) => { const r = el('div', 'mk-scrow'); const bar = el('span', 'mk-scbar'); const f = el('i'); f.style.width = Math.min(100, x.demand ? (x.good / Math.max(1, x.demand * 2)) * 100 : 100) + '%'; f.className = x.ratio < 1.3 ? 'tight' : x.ratio < 2 ? 'mid' : ''; bar.append(f); r.append(posTag(x.pos), bar, el('small', null, x.good + ' starters left · ' + x.demand + ' spots open')); sc.append(r); });
-          R.recs.append(el('div', 'mk-sub', 'Positional scarcity'), sc);
-          R.recs.append(el('p', 'mk-fine', 'Bye weeks for 2027 are not released yet, so bye conflicts are not checked.'));
+          R.more.append(el('div', 'mk-sub', 'Positional scarcity'), sc);
+          R.more.append(el('p', 'mk-fine', 'Bye weeks for 2027 are not released yet, so bye conflicts are not checked.'));
         }
         // roster
         const lu = E.lineup(mine, s), nd = E.needs(mine, s);
@@ -398,7 +427,7 @@
         box.append(el('div', 'mk-sub', 'Complete roster'), ros);
         box.append(el('p', 'mk-fine', 'Grades and points are estimates from 2026 Full PPR production, compared with the AI teams in this draft. They are not 2027 projections and do not guarantee how the season goes.'));
         const act = el('div', 'mk-go');
-        act.append(btn('mk-gold', 'Run it again, same settings', () => st.start(s)), btn('mk-ghost', 'Change draft position', () => { st.settings = s; st.view = 'setup'; st.render(); }), btn('mk-ghost', 'Review full board', () => { st.reviewing = true; st.boardMode = 'full'; st.tab = 'board'; st.view = 'room'; st.render(); }), btn('mk-ghost', 'Mock draft history', () => { st.view = 'history'; st.render(); }));
+        act.append(btn('mk-gold', 'Run it again, same settings', () => st.start(s)), btn('mk-ghost', 'Change draft position', () => { st.settings = s; st.view = 'setup'; st.render(); }), btn('mk-ghost', 'Review full board', () => { st.reviewing = true; st.boardMode = null; st.roundPinned = true; st.boardRound = 1; st.tab = 'board'; st.view = 'room'; st.render(); }), btn('mk-ghost', 'Mock draft history', () => { st.view = 'history'; st.render(); }));
         box.append(act, el('p', 'mk-saved', 'Saved to your mock draft history.'));
         return box;
       };
@@ -424,7 +453,8 @@
     update(root, st) {
       const d = dash.data('mock_players');
       if (d.status !== 'ok') { if (!st.pool.length) st.wrap.replaceChildren(el('p', 'mk-note', d.status === 'loading' ? 'Loading the player pool…' : 'The player pool could not be loaded.')); return; }
-      if (st.poolRef !== d.data) { st.poolRef = d.data; st.setPool(d.data); }
+      if (st.poolRef !== d.data) { st.poolRef = d.data; st.setPool(d.data); return; }
+      if (st.view === 'room' && st.R && ((root.clientWidth || 999) < 700) !== !!st.narrow) st.renderRoom();
     },
     unmount(root, st) { clearTimeout(st.timer); }
   });
