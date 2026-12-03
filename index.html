@@ -716,7 +716,7 @@ window.dash = (() => {
   /* Phone: the page tabs become an app-style bar at the bottom of the screen */
   .ff-tab-ico, .ff-tab-s { display: none; }
   @media (max-width: 620px) {
-    .skin-card .ff-tabs { position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 60; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 6px; border-radius: 22px; background: rgba(14,14,16,.9); border: 1px solid var(--ff-line); box-shadow: 0 10px 30px rgba(0,0,0,.5); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); overflow: visible; }
+    .skin-card .ff-tabs { position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 60; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 6px; border-radius: 22px; background: rgba(14,14,16,.9); border: 1px solid var(--ff-line); box-shadow: 0 10px 30px rgba(0,0,0,.5); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); overflow: visible; }
     .ff:not(.dark) .ff-tabs { background: rgba(255,255,255,.92); }
     .skin-card .ff-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px 6px; border-radius: 16px; font-size: 11px; font-weight: 600; line-height: 1.1; min-height: 0; }
     .ff-tab .ff-tab-ico { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -729,6 +729,7 @@ window.dash = (() => {
 <link rel="stylesheet" href="league.css">
 <link rel="stylesheet" href="taste.css">
 <link rel="stylesheet" href="draft.css">
+<link rel="stylesheet" href="mock.css">
 
 <div class="ff skin-relay skin-card dark">
   <div class="lg-snap-host" data-draw="lg-snap">—</div>
@@ -745,6 +746,7 @@ window.dash = (() => {
       <button type="button" class="ff-tab" role="tab" data-tab="league" aria-selected="true" id="tab-league"><svg class="ff-tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4c0 3 1.5 4.5 3 5M17 6h3c0 3-1.5 4.5-3 5M10 14h4l1 4H9zM8 20h8"/></svg><span class="ff-tab-l">League</span><span class="ff-tab-s">League</span></button>
       <button type="button" class="ff-tab" role="tab" data-tab="team" aria-selected="false" id="tab-team"><svg class="ff-tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span class="ff-tab-l">Team</span><span class="ff-tab-s">Team</span></button>
       <button type="button" class="ff-tab" role="tab" data-tab="draft" aria-selected="false" id="tab-draft"><svg class="ff-tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4 2.5 4H5"/></svg><span class="ff-tab-l">2027 Draft</span><span class="ff-tab-s">Draft</span></button>
+      <button type="button" class="ff-tab" role="tab" data-tab="mock" aria-selected="false" id="tab-mock"><svg class="ff-tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg><span class="ff-tab-l">Mock Draft</span><span class="ff-tab-s">Mock</span></button>
     </nav>
     <button type="button" class="ff-theme ff-refresh" aria-label="Copy a refresh prompt to send Claude in the chat">
       <span class="ff-refresh-idle"><svg class="ff-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Refresh news</span>
@@ -949,6 +951,14 @@ window.dash = (() => {
       </div>
       <p class="ff-note lg-src">From the DutchNFL league spreadsheet (General Info and Scoreboard tabs). Send Claude a fresh copy after each week to update this page.</p>
       </details>
+    </div>
+  </section>
+
+  <section class="ff-page" data-page="mock" id="mock" aria-labelledby="tab-mock" hidden>
+    <div class="ff-section" id="mk-draft">
+      <h2 class="ff-h2">2027 Mock Draft</h2>
+      <p class="ff-note">Practice a 2027 draft against AI managers who each draft their own way. Full PPR scoring. Player values come from 2026 ESPN production because 2027 projections and ADP are not out yet.</p>
+      <div class="mk" data-draw="mk-app" data-source="mock_players">—</div>
     </div>
   </section>
 
@@ -2797,7 +2807,7 @@ window.dash = (() => {
     if ((skin === 'relay') !== relayWas) { relayWas = skin === 'relay'; armReveal(relayWas); }
     document.querySelectorAll('.ff-theme-to-dark').forEach((el) => { el.hidden = dark; });
     document.querySelectorAll('.ff-theme-to-light').forEach((el) => { el.hidden = !dark; });
-    const tab = p.tab === 'team' || p.tab === 'draft' ? p.tab : 'league';
+    const tab = p.tab === 'team' || p.tab === 'draft' || p.tab === 'mock' ? p.tab : 'league';
     document.querySelectorAll('.ff-teams').forEach((n) => { n.hidden = tab !== 'team'; });
     const wp = p.wpos || 'all';
     document.querySelectorAll('.ff-wchip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wpos === wp)));
@@ -2823,12 +2833,14 @@ window.dash = (() => {
 
 <script src="snap.js"></script>
 <script src="draft.js"></script>
+<script src="mockengine.js"></script>
+<script src="mock.js"></script>
 </div>
 <p class="site-foot">DutchNFL HQ · private to the league, please don't share the link · updated <span id="site-updated">recently</span></p>
 <script>
   const V = Date.now();
   fetch('data/meta.json?v=' + V).then((r) => r.json()).then((m) => { const el = document.getElementById('site-updated'); if (el && m.updated) el.textContent = new Date(m.updated).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); }).catch(() => {});
-  const loads = ["roster", "news", "transfers", "stats", "schedule", "projections", "waivers", "usage", "injuries", "league_weeks", "league_managers", "league_awards"].map((k) => fetch('data/' + k + '.json?v=' + V).then((r) => r.json()).then((d) => { const rows = Array.isArray(d) ? d : (d.rows || d.data || d.results || d); dash._set(k, rows); return [k, rows]; }).catch((e) => { console.error(k, e); return [k, []]; }));
+  const loads = ["roster", "news", "transfers", "stats", "schedule", "projections", "waivers", "usage", "injuries", "league_weeks", "league_managers", "league_awards", "mock_players"].map((k) => fetch('data/' + k + '.json?v=' + V).then((r) => r.json()).then((d) => { const rows = Array.isArray(d) ? d : (d.rows || d.data || d.results || d); dash._set(k, rows); return [k, rows]; }).catch((e) => { console.error(k, e); return [k, []]; }));
   // Follow the league leader on the League page unless the visitor picked someone.
   Promise.all(loads).then((all) => {
     if (dash.params().lgfocus) return;
