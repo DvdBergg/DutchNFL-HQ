@@ -869,6 +869,44 @@ window.dash = (() => {
       <p class="ff-note">Who holds each pot right now.</p>
       <div class="lg-prizes" data-draw="lg-prizes" data-source="league_awards league_managers league_weeks roster stats">—</div>
     </div>
+<style id="lg-po-css">
+.lg-po { display: grid; gap: 14px; }
+.po-rows { display: grid; gap: 0; border: 1px solid var(--ff-line); border-radius: 18px; overflow: hidden; }
+.po-row { display: grid; grid-template-columns: 24px minmax(92px, 128px) 1fr auto; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--ff-line-2); }
+.po-row:first-child { border-top: 0; }
+.po-row.me { background: var(--ff-hover); }
+.po-row.out { opacity: .55; }
+.po-seed { font-size: 13px; font-weight: 700; color: var(--ff-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.po-row.in .po-seed { color: var(--ff-accent); }
+.po-name { display: flex; align-items: center; min-width: 0; }
+.po-name .lg-tag { font-size: 12px; padding: 2px 9px; max-width: 100%; }
+.po-bar { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; height: 14px; }
+.po-bar i { border-radius: 3px; background: color-mix(in srgb, var(--ff-muted) 40%, transparent); }
+.po-bar i.w { background: var(--ff-accent); }
+.po-bar i.r { background: transparent; box-shadow: inset 0 0 0 1px var(--ff-line); }
+.po-rec { text-align: right; font-size: 13px; font-weight: 700; color: var(--ff-ink-2); font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+.po-rec small { display: block; font-size: 11px; font-weight: 500; color: var(--ff-muted); }
+.po-cut { display: flex; align-items: center; gap: 10px; padding: 5px 14px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ff-accent); border-top: 1px dashed var(--ff-accent); background: color-mix(in srgb, var(--ff-accent) 7%, transparent); }
+.po-key { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ff-muted); }
+.po-key span { display: inline-flex; align-items: center; gap: 6px; }
+.po-key i { width: 14px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--ff-muted) 40%, transparent); }
+.po-key i.w { background: var(--ff-accent); } .po-key i.r { background: transparent; box-shadow: inset 0 0 0 1px var(--ff-line); }
+.po-brk-h { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ff-muted); margin: 4px 0 0; }
+.po-brk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 760px) { .po-brk { grid-template-columns: repeat(2, 1fr); } }
+.po-m { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--ff-line); border-radius: 14px; }
+.po-m.me { border-color: var(--ff-accent); }
+.po-m div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.po-m b { font-size: 12px; color: var(--ff-muted); min-width: 16px; font-variant-numeric: tabular-nums; }
+.po-m .vs { font-size: 11px; color: var(--ff-muted); letter-spacing: .08em; }
+.po-m .lg-tag { font-size: 12px; padding: 2px 9px; }
+@media (max-width: 520px) { .po-row { grid-template-columns: 20px minmax(80px, 104px) 1fr auto; gap: 8px; padding: 9px 10px; } }
+</style>
+    <div class="ff-section" id="lg-playoffs">
+      <h2 class="ff-h2">Playoff picture</h2>
+      <p class="ff-note" data-draw="lg-po-note" data-source="league_weeks">—</p>
+      <div class="lg-po" data-draw="lg-playoffs" data-source="league_managers league_weeks">—</div>
+    </div>
     <div class="ff-section" id="lg-race">
       <h2 class="ff-h2">Season race</h2>
       <p class="ff-note">Every manager's season, week by week.<span class="lg-live"> Hover or tap a line or dot for the numbers; pick a manager below to follow them.</span><span class="lg-shot-only"> The leader is highlighted.</span></p>
@@ -2067,6 +2105,40 @@ window.dash = (() => {
   const lgRank = (rows, m) => { const r = rows.find((x) => x.manager === m); return r ? rows.filter((x) => x.total_wins > r.total_wins).length + 1 : null; };
   const fmtPts = (v) => v.toFixed(2);
 
+  const LG_REG = 14; // regular-season weeks; the playoffs follow
+  dash.draw('lg-po-note', (el) => { const left = Math.max(0, LG_REG - lgWeeksPlayed()); el.textContent = 'The top 8 of 12 make the playoffs, seeded on matchup record and then points scored. ' + (left ? left + ' regular-season week' + (left === 1 ? '' : 's') + ' left; the playoffs run weeks 15 to 17.' : 'The regular season is over; the playoffs run weeks 15 to 17.'); });
+  dash.draw('lg-playoffs', (el) => {
+    const rows = lgTable().slice().sort((a, b) => b.h2h_wins - a.h2h_wins || b.pts - a.pts);
+    if (!rows.length) return;
+    const n = lgWeeksPlayed(), left = Math.max(0, LG_REG - n);
+    const eighth = rows[7] ? rows[7].h2h_wins : 0;
+    const list = mk('div', 'po-rows');
+    rows.forEach((r, i) => {
+      if (i === 8) list.append(mk('div', 'po-cut', 'Playoff cut line'));
+      const gone = i >= 8 && r.h2h_wins + left < eighth;
+      const row = mk('div', 'po-row ' + (i < 8 ? 'in' : 'chasing') + (r.manager === LG_ME ? ' me' : '') + (gone ? ' out' : ''));
+      const bar = mk('div', 'po-bar');
+      bar.setAttribute('aria-hidden', 'true');
+      for (let k = 0; k < LG_REG; k++) bar.append(mk('i', k < r.h2h_wins ? 'w' : (k < n ? 'l' : 'r')));
+      const rec = mk('div', 'po-rec', r.h2h_wins + '-' + (n - r.h2h_wins));
+      rec.append(mk('small', null, Math.round(r.pts).toLocaleString('en-US') + ' pts' + (gone ? ' · out' : '')));
+      const nm = mk('div', 'po-name'); nm.append(lgTag(r.manager));
+      row.append(mk('div', 'po-seed', String(i + 1)), nm, bar, rec);
+      row.setAttribute('aria-label', r.manager + ', seed ' + (i + 1) + ', ' + r.h2h_wins + ' wins and ' + (n - r.h2h_wins) + ' losses');
+      list.append(row);
+    });
+    const key = mk('div', 'po-key');
+    [['w', 'Matchup win'], ['l', 'Loss'], ['r', 'Still to play']].forEach(([c, t]) => { const s = mk('span'); s.append(mk('i', c), document.createTextNode(t)); key.append(s); });
+    const head = mk('p', 'po-brk-h', 'If the playoffs started today');
+    const brk = mk('div', 'po-brk');
+    [[0, 7], [3, 4], [1, 6], [2, 5]].forEach(([a, b]) => {
+      if (!rows[a] || !rows[b]) return;
+      const m = mk('div', 'po-m' + ((rows[a].manager === LG_ME || rows[b].manager === LG_ME) ? ' me' : ''));
+      [a, b].forEach((x, k) => { const d = mk('div'); d.append(mk('b', null, '#' + (x + 1)), lgTag(rows[x].manager)); m.append(d); if (!k) m.append(mk('span', 'vs', 'vs')); });
+      brk.append(m);
+    });
+    el.replaceChildren(list, key, head, brk);
+  });
   dash.draw('lg-through', (el) => { const n = lgWeeksPlayed(); el.textContent = n ? 'through week ' + n : 'no weeks yet'; });
   dash.draw('lg-tile', (el) => {
     const ids = el.dataset.source.split(' ');
