@@ -863,11 +863,39 @@ window.dash = (() => {
         <div class="ff-tile alert lg-shot-only"><span class="ff-tile-label">Leader</span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="leader">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="leader-sub">—</span></div>
         <div class="ff-tile lg-shot-only"><span class="ff-tile-label">Season high</span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_weeks" data-field="high">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_weeks" data-field="high-sub">—</span></div>
         <div class="ff-tile alert"><span class="ff-tile-label">Beat the Median · week <span data-draw="lg-tile" data-source="league_managers league_weeks" data-field="wk">—</span></span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="btm-wk">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="btm-wk-sub">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="btm-season">—</span></div>
-        <div class="ff-tile"><span class="ff-tile-label">Out of the Guillotine · week <span data-draw="lg-tile" data-source="league_managers league_weeks" data-field="wk">—</span></span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="wcut">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="gl-exit-sub">—</span></div>
         <div class="ff-tile"><span class="ff-tile-label" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="alive-label">Guillotine alive</span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="alive">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_managers league_weeks" data-field="alive-sub"></span></div>
         <div class="ff-tile"><span class="ff-tile-label">Prize pool</span><span class="ff-tile-value" data-draw="lg-tile" data-source="league_awards league_managers" data-field="pool">—</span><span class="lg-tile-sub" data-draw="lg-tile" data-source="league_awards league_managers" data-field="pool-split">—</span></div>
       </div>
       </div>
+<style id="lg-br-css">
+.br { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .br { grid-template-columns: minmax(0, 1fr); } }
+.br-col { display: grid; gap: 8px; align-content: start; }
+.br-h { display: grid; gap: 2px; padding: 0 2px; }
+.br-h b { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ff-ink); }
+.br-h span { font-size: 12px; color: var(--ff-muted); }
+.br-col.now .br-h b { color: var(--ff-accent); }
+.br-col.now .br-h b::after { content: "This week"; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; letter-spacing: .04em; color: var(--ff-pill-ink, #0b0b0c); background: var(--ff-accent); vertical-align: 1px; }
+.br-m { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--ff-line); border-radius: 16px; background: var(--ff-soft); }
+.br-col.now .br-m { border-color: color-mix(in srgb, var(--ff-accent) 55%, var(--ff-line)); }
+.br-m.me { border-color: var(--ff-accent); box-shadow: 0 0 0 1px var(--ff-accent); }
+.br-t { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 28px; }
+.br-t b { font-size: 12px; color: var(--ff-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.br-t .lg-tag { font-size: 12.5px; padding: 2px 9px; justify-self: start; max-width: 100%; }
+.br-t span.sc { font-size: 14px; font-weight: 700; color: var(--ff-ink-2); font-variant-numeric: tabular-nums; }
+.br-t.win span.sc { color: var(--ff-accent); }
+.br-t.lose { opacity: .5; }
+.br-tbd { font-size: 12.5px; color: var(--ff-muted); padding: 4px 0; }
+.br-final .br-m { border-style: dashed; }
+.br-trophy { font-size: 12px; color: var(--ff-accent); margin-top: 2px; }
+.br-foot { margin: 10px 0 0; font-size: 12px; color: var(--ff-muted); }
+</style>
+    <div class="ff-section" id="lg-bracket">
+      <h2 class="ff-h2">Playoffs</h2>
+      <p class="ff-note">Eight teams, three weeks, one champion. Seeds come from the final regular-season standings, and the bracket is reseeded after every round: the highest seed left always plays the lowest.</p>
+      <div class="br" data-draw="lg-bracket" data-source="league_playoffs">—</div>
+      <p class="br-foot">Not in the playoffs: Darryl, Melvin, André and Matt play the consolation ladder.</p>
+    </div>
     <div class="ff-section" id="lg-prizes">
       <h2 class="ff-h2">Prize race</h2>
       <p class="ff-note">Who holds each pot right now.</p>
@@ -906,11 +934,6 @@ window.dash = (() => {
 .po-m .lg-tag { font-size: 12px; padding: 2px 9px; }
 @media (max-width: 520px) { .po-row { grid-template-columns: 20px minmax(80px, 104px) 1fr auto; gap: 8px; padding: 9px 10px; } }
 </style>
-    <div class="ff-section" id="lg-playoffs">
-      <h2 class="ff-h2">Playoff picture</h2>
-      <p class="ff-note" data-draw="lg-po-note" data-source="league_weeks">—</p>
-      <div class="lg-po" data-draw="lg-playoffs" data-source="league_managers league_weeks">—</div>
-    </div>
     <div class="ff-section" id="lg-race">
       <h2 class="ff-h2">Season race</h2>
       <p class="ff-note">Every manager's season, week by week.<span class="lg-live"> Hover or tap a line or dot for the numbers; pick a manager below to follow them.</span><span class="lg-shot-only"> The leader is highlighted.</span></p>
@@ -2130,6 +2153,32 @@ window.dash = (() => {
   const fmtPts = (v) => v.toFixed(2);
 
   const LG_REG = 14; // regular-season weeks; the playoffs follow
+  dash.draw('lg-bracket', (el) => {
+    const d = dash.data('league_playoffs');
+    if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+    const rows = d.data, rounds = [...new Set(rows.map((r) => +r.round))].sort((a, b) => a - b);
+    const cur = rounds.find((r) => rows.some((m) => +m.round === r && !m.winner)) || rounds[rounds.length - 1];
+    const fmt = (v) => (v == null || v === '' ? '' : (+v).toFixed(2));
+    el.replaceChildren(...rounds.map((rd) => {
+      const ms = rows.filter((m) => +m.round === rd), col = mk('div', 'br-col' + (rd === cur ? ' now' : '') + (rd === rounds[rounds.length - 1] ? ' br-final' : ''));
+      const h = mk('div', 'br-h'); h.append(mk('b', null, ms[0].name), mk('span', null, 'Week ' + ms[0].week + ' · ' + ms[0].dates)); col.append(h);
+      ms.forEach((m) => {
+        const box = mk('div', 'br-m' + (m.team_a === LG_ME || m.team_b === LG_ME ? ' me' : ''));
+        if (!m.team_a) {
+          box.append(mk('div', 'br-tbd', rd === rounds[rounds.length - 1] ? 'Semifinal winners meet here' : 'Highest seed left vs lowest seed left'));
+        } else {
+          [['a', m.seed_a, m.team_a, m.score_a], ['b', m.seed_b, m.team_b, m.score_b]].forEach(([k, sd, t, sc]) => {
+            const r = mk('div', 'br-t' + (m.winner ? (m.winner === t ? ' win' : ' lose') : ''));
+            r.append(mk('b', null, sd ? String(sd) : ''), lgTag(t), mk('span', 'sc', fmt(sc)));
+            box.append(r);
+          });
+        }
+        if (rd === rounds[rounds.length - 1]) box.append(mk('div', 'br-trophy', m.winner ? m.winner + ' is the DutchNFL champion' : 'Champion takes the biggest pot'));
+        col.append(box);
+      });
+      return col;
+    }));
+  });
   dash.draw('lg-po-note', (el) => { const left = Math.max(0, LG_REG - lgWeeksPlayed()); el.textContent = 'The top 8 of 12 make the playoffs, seeded on matchup record and then points scored. ' + (left ? left + ' regular-season week' + (left === 1 ? '' : 's') + ' left; the playoffs run weeks 15 to 17.' : 'The regular season is over; the playoffs run weeks 15 to 17.'); });
   dash.draw('lg-playoffs', (el) => {
     const rows = lgTable().slice().sort((a, b) => b.h2h_wins - a.h2h_wins || b.pts - a.pts);
@@ -2840,7 +2889,7 @@ window.dash = (() => {
 <script>
   const V = Date.now();
   fetch('data/meta.json?v=' + V).then((r) => r.json()).then((m) => { const el = document.getElementById('site-updated'); if (el && m.updated) el.textContent = new Date(m.updated).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); }).catch(() => {});
-  const loads = ["roster", "news", "transfers", "stats", "schedule", "projections", "waivers", "usage", "injuries", "league_weeks", "league_managers", "league_awards", "mock_players"].map((k) => fetch('data/' + k + '.json?v=' + V).then((r) => r.json()).then((d) => { const rows = Array.isArray(d) ? d : (d.rows || d.data || d.results || d); dash._set(k, rows); return [k, rows]; }).catch((e) => { console.error(k, e); return [k, []]; }));
+  const loads = ["roster", "news", "transfers", "stats", "schedule", "projections", "waivers", "usage", "injuries", "league_weeks", "league_managers", "league_awards", "mock_players", "league_playoffs"].map((k) => fetch('data/' + k + '.json?v=' + V).then((r) => r.json()).then((d) => { const rows = Array.isArray(d) ? d : (d.rows || d.data || d.results || d); dash._set(k, rows); return [k, rows]; }).catch((e) => { console.error(k, e); return [k, []]; }));
   // Follow the league leader on the League page unless the visitor picked someone.
   Promise.all(loads).then((all) => {
     if (dash.params().lgfocus) return;

@@ -1,0 +1,9 @@
+[
+{"round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":1,"team_a":"Gevers","seed_b":8,"team_b":"Dennis","score_a":null,"score_b":null,"winner":""},
+{"round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":4,"team_a":"Wesley","seed_b":5,"team_b":"Carlier","score_a":null,"score_b":null,"winner":""},
+{"round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":3,"team_a":"Connor","seed_b":6,"team_b":"Eric-Jan","score_a":null,"score_b":null,"winner":""},
+{"round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":2,"team_a":"Ylon","seed_b":7,"team_b":"Thijs","score_a":null,"score_b":null,"winner":""},
+{"round":2,"name":"Semifinals","week":16,"dates":"Thu 24 – Tue 29 Dec","seed_a":null,"team_a":"","seed_b":null,"team_b":"","score_a":null,"score_b":null,"winner":""},
+{"round":2,"name":"Semifinals","week":16,"dates":"Thu 24 – Tue 29 Dec","seed_a":null,"team_a":"","seed_b":null,"team_b":"","score_a":null,"score_b":null,"winner":""},
+{"round":3,"name":"Final","week":17,"dates":"Thu 31 Dec – Tue 5 Jan","seed_a":null,"team_a":"","seed_b":null,"team_b":"","score_a":null,"score_b":null,"winner":""}
+]
