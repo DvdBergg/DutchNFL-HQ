@@ -127,6 +127,8 @@
         const f = el('iframe', 'dr-3d'); f.title = 'Draft Stakes, 3D race'; f.loading = 'lazy'; f.setAttribute('allow', 'fullscreen; autoplay'); f.allowFullscreen = true;
         f.src = 'draft-stakes.html?embed#' + new URLSearchParams({r: key, me: st.mine, glb: GLB}).toString();
         st.frame = f; st.frameReady = false; st.frameWrap.replaceChildren(f);
+        // If the 3D page never reports in (blocked or failed), fall back to the map for this visit.
+        f.addEventListener('load', () => { clearTimeout(st.fbT); st.fbT = setTimeout(() => { if (!st.frameReady && st.frame === f) { st.view = 'map'; st.frame = null; st.frameKey = ''; st.frameWrap.replaceChildren(); st.applyView(); st.geo = null; st.build(st.race ? st.race.runners : names()); st.status.textContent = 'The 3D race could not load here, so this is the map view'; } }, 25000); });
       };
       st.sendRun = () => { const R = st.race; if (!R || st.view !== '3d') return; const delay = R.startPerf - performance.now(); if (delay < -(R.T.end * 1000 + 2000)) return; post({dnfl: 'run', seed: R.seed, mode: R.mode, delay}); };
       st.onMsg = (e) => { if (!st.frame || e.source !== st.frame.contentWindow) return; const d = e.data || {}; if (d.dnfl === 'ready') { st.frameReady = true; post({dnfl: 'me', me: st.mine}); st.sendRun(); } };
@@ -360,6 +362,6 @@
       if (Math.abs(w - st.w) > 4) { st.w = w; st.geo = null; }
       st.idle();
     },
-    unmount(root, st) { cancelAnimationFrame(st.raf); window.removeEventListener('message', st.onMsg); st.subs.forEach((u) => { try { u(); } catch (e) {} }); }
+    unmount(root, st) { cancelAnimationFrame(st.raf); clearTimeout(st.fbT); window.removeEventListener('message', st.onMsg); st.subs.forEach((u) => { try { u(); } catch (e) {} }); }
   });
 })();
