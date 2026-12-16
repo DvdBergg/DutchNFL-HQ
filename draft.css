@@ -65,3 +65,11 @@
 .dr-crown { fill: #ffd23f; stroke: #7a5a00; stroke-width: .5; }
 .dr-hint { margin: -4px 0 0; font-size: 12px; color: var(--ff-muted); }
 .dr-chip.mine { box-shadow: 0 0 0 2px var(--ff-accent) inset; color: var(--ff-ink); }
+
+.dr-seg { display: inline-flex; margin-left: auto; border: 1px solid var(--ff-line); border-radius: 999px; padding: 2px; }
+.dr-seg[hidden] { display: none; }
+.dr-seg .dr-btn { border: 0; padding: 6px 14px; }
+.dr-seg .dr-btn[aria-pressed="true"] { background: var(--ff-accent); color: var(--ff-pill-ink, #0b0b0c); }
+.dr-3dwrap[hidden], .dr-stage[hidden], .dr-call[hidden], .dr-board[hidden] { display: none; }
+.dr-3d { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border: 0; border-radius: 16px; background: #0c1410; }
+@media (max-width: 640px) { .dr-3dwrap { margin-inline: -12px; } .dr-3d { aspect-ratio: 3 / 4; max-height: 82vh; border-radius: 12px; } }

@@ -1,8 +1,8 @@
 // 2027 Draft: a seeded horse race whose finishing order sets next season's draft order.
 // The whole race follows from one random seed, so every viewer who gets the seed sees the same race.
 (() => {
-  const DIST = 800, DT = 1 / 20, COUNT = 8000, SLOW = 0.45, PATH_B = 'draft2027/broadcast', PATH_O = 'draft2027/official';
-  const SILKS = ['#e63946', '#f4a261', '#ffd23f', '#2a9d8f', '#3a86ff', '#8d5cf6', '#ff70a6', '#06d6a0', '#f8f9fa', '#118ab2', '#fb5607', '#9ef01a'];
+  const DIST = 800, DT = 1 / 20, COUNT = 8000, SLOW = 0.4, GLB = '/_blob/44d7d79a8fb2b447edbc8871fabecfcb', VIEW_KEY = 'dnfl-raceview', PATH_B = 'draft2027/broadcast', PATH_O = 'draft2027/official';
+  const SILKS = ['#c8102e', '#f46036', '#ffcf2e', '#138a7e', '#1f6fd1', '#6a2cb0', '#ff5fa2', '#05b386', '#f3f3f3', '#0b2f7a', '#f58200', '#7cbf1e'];
   const COATS = ['#7a4520', '#4a2a14', '#94612f', '#2b1a10', '#6b3a1c', '#5c3a1e', '#3d2617', '#8a5a2b', '#a0522d', '#33211a', '#704214', '#4e3524'];
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
@@ -50,13 +50,16 @@
   };
 
   // Wall clock vs race clock: the last stretch runs in slow motion for everyone alike.
+  // The 3D race page uses this exact timeline, so the map, the standings and the 3D view stay in step.
+  const sstep = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const timeline = (S) => {
     let k = S.frames.findIndex((fr) => Math.max(...fr) >= DIST - 45); if (k < 0) k = 0;
-    const Ts = k * DT, sorted = S.fin.slice().sort((a, b) => a - b);
-    const Te = Math.min(sorted[Math.min(2, S.N - 1)] + 0.4, Ts + 4.5), last = sorted[S.N - 1] + 1.5, sl = (Te - Ts) / SLOW;
-    const w = (t) => (t < Ts ? t : t < Te ? Ts + (t - Ts) / SLOW : Ts + sl + (t - Te));
-    const s = (x) => (x < Ts ? x : x < Ts + sl ? Ts + (x - Ts) * SLOW : Te + (x - Ts - sl));
-    return {Ts, Te, end: w(last), s};
+    const Ts = k * DT, so = S.fin.slice().sort((a, b) => a - b);
+    const Te = Math.min(so[Math.min(2, S.N - 1)] + 0.35, Ts + 4.5), last = so[S.N - 1] + 2.5;
+    const rate = (u) => 1 - (1 - SLOW) * (sstep(Ts - 0.5, Ts + 0.15, u) - sstep(Te, Te + 0.6, u)), dU = 0.004, X = [0]; let x = 0;
+    for (let u = dU; u <= last + dU; u += dU) { x += dU / rate(u - dU / 2); X.push(x); }
+    const s = (r) => { if (r <= 0) return r; if (r >= x) return last + (r - x); let lo = 0, hi = X.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (X[m] <= r) lo = m; else hi = m; } return (lo + (r - X[lo]) / (X[hi] - X[lo])) * dU; };
+    return {Ts, Te, end: x, s};
   };
   const posAt = (S, t) => {
     const f = t / DT, i = Math.max(0, Math.min(S.frames.length - 1, Math.floor(f))), j = Math.min(S.frames.length - 1, i + 1), a = Math.max(0, Math.min(1, f - i));
@@ -89,7 +92,13 @@
     mount(root) {
       const st = {mine: loadMine(), race: null, raf: 0, w: 0, official: null, canEdit: false, db: null, unlocked: false, lastKey: '', subs: []};
       const wrap = el('div', 'dr-wrap');
-      const top = el('div', 'dr-top'); st.badge = el('span', 'dr-badge'); st.status = el('span', 'dr-status'); top.append(st.badge, st.status);
+      const top = el('div', 'dr-top'); st.badge = el('span', 'dr-badge'); st.status = el('span', 'dr-status');
+      const seg = el('div', 'dr-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Race view');
+      st.v3 = btn('', '3D race'); st.v2 = btn('', 'Map'); seg.append(st.v3, st.v2); top.append(st.badge, st.status, seg);
+      let gl = false; try { const c = document.createElement('canvas'); gl = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) {}
+      let saved = ''; try { saved = localStorage.getItem(VIEW_KEY) || ''; } catch (e) {}
+      st.view = gl ? (saved || '3d') : 'map'; if (!gl) seg.hidden = true;
+      st.frameWrap = el('div', 'dr-3dwrap');
       st.stage = el('div', 'dr-stage'); st.svg = sv('svg', {class: 'dr-svg', role: 'img', 'aria-label': 'Race track'}); st.count = el('div', 'dr-count'); st.count.hidden = true; st.stage.append(st.svg, st.count);
       st.hint = el('p', 'dr-hint');
       st.call = el('p', 'dr-call'); st.call.setAttribute('aria-live', 'polite');
@@ -109,13 +118,35 @@
       st.org.append(orow, st.confirm, st.orgMsg);
       st.result = el('div', 'dr-result'); st.result.hidden = true;
       st.foot = el('p', 'dr-foot');
-      wrap.append(top, st.stage, st.hint, st.call, st.board, ctrl, st.org, st.result, st.foot);
+      wrap.append(top, st.frameWrap, st.stage, st.hint, st.call, st.board, ctrl, st.org, st.result, st.foot);
+      // 3D view: the race page runs in a frame and plays the same seed; this tab stays in charge of the race.
+      const post = (m) => { try { st.frame && st.frame.contentWindow && st.frame.contentWindow.postMessage(m, '*'); } catch (e) {} };
+      st.ensureFrame = (n) => {
+        if (st.view !== '3d' || !n.length) return;
+        const key = n.join('|'); if (st.frame && st.frameKey === key) return; st.frameKey = key;
+        const f = el('iframe', 'dr-3d'); f.title = 'Draft Stakes, 3D race'; f.loading = 'lazy'; f.setAttribute('allow', 'fullscreen; autoplay'); f.allowFullscreen = true;
+        f.src = 'draft-stakes.html?embed#' + new URLSearchParams({r: key, me: st.mine, glb: GLB}).toString();
+        st.frame = f; st.frameReady = false; st.frameWrap.replaceChildren(f);
+      };
+      st.sendRun = () => { const R = st.race; if (!R || st.view !== '3d') return; const delay = R.startPerf - performance.now(); if (delay < -(R.T.end * 1000 + 2000)) return; post({dnfl: 'run', seed: R.seed, mode: R.mode, delay}); };
+      st.onMsg = (e) => { if (!st.frame || e.source !== st.frame.contentWindow) return; const d = e.data || {}; if (d.dnfl === 'ready') { st.frameReady = true; post({dnfl: 'me', me: st.mine}); st.sendRun(); } };
+      window.addEventListener('message', st.onMsg);
+      st.applyView = () => {
+        const three = st.view === '3d';
+        st.v3.setAttribute('aria-pressed', three); st.v2.setAttribute('aria-pressed', !three);
+        st.frameWrap.hidden = !three; st.stage.hidden = three; st.call.hidden = three; st.board.hidden = three;
+        st.hint.textContent = three ? 'Drag to move the camera, pinch to zoom, tap a name to follow that horse. Sound is off until you tap it.' : '';
+        if (!three) st.hintText();
+        if (three) { st.ensureFrame(names()); if (st.frameReady) st.sendRun(); }
+      };
+      const setView = (v) => { st.view = v; try { localStorage.setItem(VIEW_KEY, v); } catch (e) {} st.applyView(); if (v === 'map') { st.geo = null; st.build(st.race ? st.race.runners : names()); } };
+      st.v3.addEventListener('click', () => setView('3d')); st.v2.addEventListener('click', () => setView('map'));
       root.replaceChildren(wrap);
 
-      st.hintText = () => { st.hint.textContent = st.mine ? 'Following ' + st.mine + '. Tap the name again to stop.' : 'Tap your name on the left to follow your horse.'; };
-      st.hintText();
+      st.hintText = () => { if (st.view === '3d') return; st.hint.textContent = st.mine ? 'Following ' + st.mine + '. Tap the name again to stop.' : 'Tap your name on the left to follow your horse.'; };
       const names = () => { const d = dash.data('league_managers'); return d.status === 'ok' ? d.data.map((r) => r.manager).sort((a, b) => a.localeCompare(b, 'en')) : []; };
       st.names = names;
+      st.hintText(); st.applyView();
 
       // Track drawing, sized from the element's width
       st.build = (runners) => {
@@ -150,7 +181,7 @@
           sv('rect', {x: 0, y: top + i * lh, width: gut - 2, height: lh, rx: 6, class: 'dr-pick-bg'}, row);
           sv('circle', {cx: 9, cy: top + i * lh + lh / 2, r: narrow ? 4 : 5, fill: SILKS[i % 12]}, row);
           const t = sv('text', {x: narrow ? 18 : 20, y: top + i * lh + lh / 2 + 4, class: 'dr-name'}, row); t.textContent = m;
-          const pick = () => { st.mine = st.mine === m ? '' : m; saveMine(st.mine); st.build(st.geo.runners); st.hintText(); };
+          const pick = () => { st.mine = st.mine === m ? '' : m; saveMine(st.mine); st.build(st.geo.runners); st.hintText(); post({dnfl: 'me', me: st.mine}); };
           row.addEventListener('click', pick); row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
         });
         st.horses = runners.map((m, i) => {
@@ -247,12 +278,14 @@
           st.raf = requestAnimationFrame(loop);
         };
         st.raf = requestAnimationFrame(loop);
+        st.sendRun();
       };
 
       st.idle = () => {
         if (st.race) return;
         const n = names(); if (!n.length) return;
         if (!st.geo || st.geo.runners.join() !== n.join()) st.build(n);
+        st.ensureFrame(n);
         if (st.official) {
           const o = st.official, S = simulate(o.seed, o.runners);
           st.badge.textContent = LABEL.official; st.badge.dataset.mode = 'official';
@@ -327,6 +360,6 @@
       if (Math.abs(w - st.w) > 4) { st.w = w; st.geo = null; }
       st.idle();
     },
-    unmount(root, st) { cancelAnimationFrame(st.raf); st.subs.forEach((u) => { try { u(); } catch (e) {} }); }
+    unmount(root, st) { cancelAnimationFrame(st.raf); window.removeEventListener('message', st.onMsg); st.subs.forEach((u) => { try { u(); } catch (e) {} }); }
   });
 })();
