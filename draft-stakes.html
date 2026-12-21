@@ -130,8 +130,8 @@ function timeline(S){let k=S.frames.findIndex(fr=>Math.max(...fr)>=DIST-45);if(k
   const s=r=>{if(r<=0)return r;if(r>=x)return last+(r-x);let lo=0,hi=X.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(X[m]<=r)lo=m;else hi=m}return (lo+(r-X[lo])/(X[hi]-X[lo]))*dU};
   return{Ts,Te,end:x,s}}
 const at=(arr,t)=>{const f=t/DT,i=Math.max(0,Math.min(arr.length-1,Math.floor(f))),j=Math.min(arr.length-1,i+1),a=Math.max(0,Math.min(1,f-i));return arr[i].map((p,n)=>p+(arr[j][n]-p)*a)};
-// Every manager's horse carries the name of a famous racehorse, drawn at random; commentary uses it with the manager in brackets.
-const HORSE={"André": "Winx", "Carlier": "American Pharoah", "Connor": "Red Rum", "Darryl": "Desert Orchid", "Dennis": "Phar Lap", "Eric-Jan": "Arkle", "Gevers": "Frankel", "Matt": "Enable", "Melvin": "Sea The Stars", "Thijs": "Secretariat", "Wesley": "Seabiscuit", "Ylon": "Black Caviar"};
+// Every manager's horse has a racehorse name, drawn at random; commentary uses it with the manager in brackets.
+const HORSE={"André": "Fast & Flurrious", "Carlier": "Hay There Delilah", "Connor": "Neigh Sayer", "Darryl": "Mane Attraction", "Dennis": "Usain Colt", "Eric-Jan": "Deja Neigh", "Gevers": "Mount and Do", "Matt": "Hoof Hearted", "Melvin": "Sir Gallopsalot", "Thijs": "Stable Genius", "Wesley": "Glue Factory Reject", "Ylon": "Fifty Shades of Hay"};
 const HN=i=>HORSE[NAMES[i]]||NAMES[i],HC=i=>HORSE[NAMES[i]]?HORSE[NAMES[i]]+' ('+NAMES[i]+')':NAMES[i];
 function calls(S){const ev=[{t:0.3,x:"And they're off in the Draft Stakes!"}];const lead=fr=>{let L=0;for(let i=1;i<S.N;i++)if(fr[i]>fr[L])L=i;return L};
   let said=-1,cand=-1,candT=0,lastT=-9,turn=false,str=false,f1=false;
