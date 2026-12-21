@@ -451,13 +451,25 @@ function frame(){const now=NOW(),dt=Math.min(0.05,Math.max(0,(now-lastT)/1000));
   const done=rt>=T.end,t=T.s(Math.min(rt,T.end)),pos=at(S.frames,t),spd=at(S.speeds,t),slow=t>=T.Ts-0.2&&t<T.Te+0.3;
   doors.forEach(d=>{d.rotation.y=Math.min(1.7,Math.max(0,rt*6))*d.userData.sg});
   const o=order(pos,S.fin,t),leadPos=Math.max(...pos);let sw=0,sp=0;for(const p of pos){const w=Math.exp(-(leadPos-p)/7);sw+=w;sp+=w*p}const pack=sp/sw-1.5;
-  // horses tack across toward the rail as the race settles, keeping a horse-width apart
-  const byPos=pos.map((p,i)=>i).sort((a,b)=>pos[b]-pos[a]),want=new Array(12);
-  byPos.forEach((i,k)=>{let lane=0.5;for(let j=0;j<k;j++){const o2=byPos[j];if(Math.abs(pos[o2]-pos[i])<3.2)lane=Math.max(lane,want[o2]+1.25)}want[i]=lane});
+  // Sideways positions. How far each horse has run comes from the race itself; sideways, each horse keeps its line,
+  // eases toward the rail when there is room, and swings out (usually to the outside) to get round a horse in front.
+  // A final pass keeps every pair that overlaps lengthways at least a horse's width apart, so nobody runs through anyone.
+  const LW=1.2,LEN=2.8,RAIL=0.55,byPos=pos.map((p,i)=>i).sort((a,b)=>pos[b]-pos[a]),tgt=new Array(12);
+  for(const i of byPos){const h=horses[i],settle=Math.min(1,Math.max(0,(pos[i]-25)/160)),pref=laneOf(i)*(1-settle)+RAIL*settle;
+    const occ=[];for(const j of byPos){if(j===i)break;const gap=pos[j]-pos[i],close=Math.max(0,spd[i]-spd[j]);
+      if(gap<LEN+0.6+close*1.5&&gap>-LEN){const hj=horses[j];occ.push([Math.min(tgt[j],hj.lane)-LW,Math.max(tgt[j],hj.lane)+LW])}}
+    occ.sort((a,b)=>a[0]-b[0]);const M=[];for(const r of occ){if(M.length&&r[0]<=M[M.length-1][1])M[M.length-1][1]=Math.max(M[M.length-1][1],r[1]);else M.push(r.slice())}
+    let want=Math.max(RAIL,h.lane+Math.max(-0.7,Math.min(0.7,pref-h.lane)));
+    const blocked=x=>M.some(r=>x>r[0]&&x<r[1]);
+    if(blocked(want)){let best=null,bc=1e9;for(const r of M)for(const c of [r[0],r[1]]){if(c<RAIL||blocked(c))continue;const cost=Math.abs(c-h.lane)+(c<h.lane?0.4:0);if(cost<bc){bc=cost;best=c}}want=best??(M.length?M[M.length-1][1]:want)}
+    tgt[i]=want}
   // lane changes run through a damped spring, so horses drift across smoothly and turn their heads into the move
   const sdt=Math.min(dt,0.05)*(slow?SLOW:1);
-  horses.forEach((h,i)=>{const settle=Math.min(1,Math.max(0,(pos[i]-30)/180)),target=laneOf(i)*(1-settle)+want[i]*settle;
-    h.lv+=(1.6*(target-h.lane)-2.4*h.lv)*sdt;h.lane+=h.lv*sdt;const slope=spd[i]>1?Math.max(-0.12,Math.min(0.12,h.lv/spd[i])):0;
+  horses.forEach((h,i)=>{h.lv+=(2.2*(tgt[i]-h.lane)-2.8*h.lv)*sdt;h.lane+=h.lv*sdt});
+  for(let it=0;it<4;it++)for(let a=0;a<12;a++)for(let b=a+1;b<12;b++){if(Math.abs(pos[a]-pos[b])>=LEN)continue;
+    const A=horses[a],B=horses[b],d=B.lane-A.lane;if(Math.abs(d)>=LW)continue;const inn=d>=0?A:B,out=d>=0?B:A,push=(LW-Math.abs(d))/2;
+    inn.lane-=push;out.lane+=push;if(inn.lane<RAIL-0.2){out.lane+=RAIL-0.2-inn.lane;inn.lane=RAIL-0.2}}
+  horses.forEach((h,i)=>{const slope=spd[i]>1?Math.max(-0.12,Math.min(0.12,h.lv/spd[i])):0;
     pose(h,pos[i],spd[i],h.lane,i===o[0]&&!done,dt,Math.sin(pos[i]*0.11+i)*0.012,slope)});
   while(R0.evi<R0.ev.length&&R0.ev[R0.evi].t<=t){const e=R0.ev[R0.evi++];say(e.x,e.t>=S.fin[S.order[0]]-0.5)}
   const left=Math.max(0,DIST-leadPos);$('clock').textContent=left>0?Math.ceil(left)+'m':'Finish';drawOrder(o);
