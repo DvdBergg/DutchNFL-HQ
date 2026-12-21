@@ -1,9 +1,11 @@
 [
-{"round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":1,"team_a":"Gevers","seed_b":8,"team_b":"Dennis","score_a":null,"score_b":null,"winner":""},
-{"round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":4,"team_a":"Wesley","seed_b":5,"team_b":"Carlier","score_a":null,"score_b":null,"winner":""},
-{"round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":3,"team_a":"Connor","seed_b":6,"team_b":"Eric-Jan","score_a":null,"score_b":null,"winner":""},
-{"round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":2,"team_a":"Ylon","seed_b":7,"team_b":"Thijs","score_a":null,"score_b":null,"winner":""},
-{"round":2,"name":"Semifinals","week":16,"dates":"Thu 24 – Tue 29 Dec","seed_a":null,"team_a":"","seed_b":null,"team_b":"","score_a":null,"score_b":null,"winner":""},
-{"round":2,"name":"Semifinals","week":16,"dates":"Thu 24 – Tue 29 Dec","seed_a":null,"team_a":"","seed_b":null,"team_b":"","score_a":null,"score_b":null,"winner":""},
-{"round":3,"name":"Final","week":17,"dates":"Thu 31 Dec – Tue 5 Jan","seed_a":null,"team_a":"","seed_b":null,"team_b":"","score_a":null,"score_b":null,"winner":""}
+{"bracket":"main","round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":1,"team_a":"Gevers","seed_b":8,"team_b":"Dennis","score_a":137.84,"score_b":143.7,"status":"final","winner":"Dennis","tbd_a":"","tbd_b":""},
+{"bracket":"main","round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":4,"team_a":"Wesley","seed_b":5,"team_b":"Carlier","score_a":113.84,"score_b":129.08,"status":"final","winner":"Carlier","tbd_a":"","tbd_b":""},
+{"bracket":"main","round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":3,"team_a":"Connor","seed_b":6,"team_b":"Eric-Jan","score_a":88.96,"score_b":80.18,"status":"live","winner":"","tbd_a":"","tbd_b":""},
+{"bracket":"main","round":1,"name":"Quarterfinals","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":2,"team_a":"Ylon","seed_b":7,"team_b":"Thijs","score_a":102.5,"score_b":130.64,"status":"live","winner":"","tbd_a":"","tbd_b":""},
+{"bracket":"main","round":2,"name":"Semifinals","week":16,"dates":"Thu 24 – Tue 29 Dec","seed_a":null,"team_a":"","seed_b":8,"team_b":"Dennis","score_a":null,"score_b":null,"status":"","winner":"","tbd_a":"Highest seed left","tbd_b":""},
+{"bracket":"main","round":2,"name":"Semifinals","week":16,"dates":"Thu 24 – Tue 29 Dec","seed_a":null,"team_a":"","seed_b":null,"team_b":"","score_a":null,"score_b":null,"status":"","winner":"","tbd_a":"Second-highest seed left","tbd_b":"Third-highest seed left"},
+{"bracket":"main","round":3,"name":"Final","week":17,"dates":"Thu 31 Dec – Tue 5 Jan","seed_a":null,"team_a":"","seed_b":null,"team_b":"","score_a":null,"score_b":null,"status":"","winner":"","tbd_a":"Semifinal winner","tbd_b":"Semifinal winner"},
+{"bracket":"consolation","round":1,"name":"Consolation","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":null,"team_a":"Darryl","seed_b":null,"team_b":"Melvin","score_a":98.9,"score_b":106.1,"status":"live","winner":"","tbd_a":"","tbd_b":""},
+{"bracket":"consolation","round":1,"name":"Consolation","week":15,"dates":"Thu 17 – Tue 22 Dec","seed_a":null,"team_a":"André","seed_b":null,"team_b":"Matt","score_a":129,"score_b":95.2,"status":"live","winner":"","tbd_a":"","tbd_b":""}
 ]
