@@ -2,6 +2,8 @@
 // The whole race follows from one random seed, so every viewer who gets the seed sees the same race.
 (() => {
   const DIST = 800, DT = 1 / 20, COUNT = 8000, SLOW = 0.4, GLB = '/_blob/44d7d79a8fb2b447edbc8871fabecfcb', VIEW_KEY = 'dnfl-raceview', PATH_B = 'draft2027/broadcast', PATH_O = 'draft2027/official';
+  // Racecourse names for each manager's horse (same list as the 3D race).
+  const HORSE = {"André":"Rapid Ruling","Carlier":"Quiet Thunder","Connor":"Red Zone Runner","Darryl":"Midnight Audible","Dennis":"Dutch Courage","Eric-Jan":"Guillotine Gold","Gevers":"First Pick Fever","Matt":"Hail Mary Harbour","Melvin":"Silverlight Express","Thijs":"Late Kick Legend","Wesley":"Median Monarch","Ylon":"Waiver Wire"};
   const SILKS = ['#c8102e', '#f46036', '#ffcf2e', '#138a7e', '#1f6fd1', '#6a2cb0', '#ff5fa2', '#05b386', '#f3f3f3', '#0b2f7a', '#f58200', '#7cbf1e'];
   const COATS = ['#7a4520', '#4a2a14', '#94612f', '#2b1a10', '#6b3a1c', '#5c3a1e', '#3d2617', '#8a5a2b', '#a0522d', '#33211a', '#704214', '#4e3524'];
   const NS = 'http://www.w3.org/2000/svg';
@@ -257,7 +259,7 @@
         const {S, names, mode, seed, when} = r, o = S.order;
         const title = mode === 'official' ? 'Official 2027 draft order' : mode === 'test' ? 'Test race result (not official)' : 'Practice result (not saved)';
         const list = el('ol', 'dr-res');
-        o.forEach((i, k) => { const li = el('li', k === 0 ? 'win' : null); const dot = el('span', 'dr-dot'); dot.style.background = SILKS[i % 12]; const gap = k ? '+' + (S.fin[i] - S.fin[o[0]]).toFixed(2) + 's' : 'Winner'; li.append(el('b', null, 'Pick ' + (k + 1)), dot, el('span', 'nm', names[i]), el('small', null, gap)); list.append(li); });
+        o.forEach((i, k) => { const li = el('li', k === 0 ? 'win' : null); const dot = el('span', 'dr-dot'); dot.style.background = SILKS[i % 12]; const gap = k ? '+' + (S.fin[i] - S.fin[o[0]]).toFixed(2) + 's' : 'Winner'; const nm = el('span', 'nm', HORSE[names[i]] || names[i]); if (HORSE[names[i]]) nm.append(el('em', 'dr-mgr', ' ' + names[i])); li.append(el('b', null, 'Pick ' + (k + 1)), dot, nm, el('small', null, gap)); list.append(li); });
         st.result.replaceChildren(el('h3', 'dr-res-h', title), list);
         if (when) st.result.append(el('p', 'dr-foot', 'Raced ' + new Date(when).toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'})));
         st.result.hidden = false;

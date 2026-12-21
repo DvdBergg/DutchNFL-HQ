@@ -29,7 +29,7 @@ canvas{display:block;width:100%;height:100%}
 .order div.fol{box-shadow:inset 0 0 0 2px #fff}
 .tags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}.order,.bug,.ctl,.cap,.photo,.hint,.veil{z-index:2}
 .tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 3px;background:#fbfaf6;color:#121212;border-radius:5px;font:700 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.45);will-change:transform;opacity:0;transition:opacity .2s}
-.tag.on{opacity:1}.tag.me{background:var(--gold);color:#1b1505}
+.tag.on{opacity:1}.tag em{font-style:normal;font-weight:500;opacity:.6;font-size:.86em;margin-left:2px}.tag.me{background:var(--gold);color:#1b1505}
 .tag i{display:grid;place-items:center;min-width:17px;padding:0 3px;box-sizing:border-box;height:17px;border-radius:3px;font:800 12px/1 "Barlow Condensed",sans-serif;font-style:normal;color:#fff}
 .tag i.lt{color:#111;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
 .tag svg{display:none;width:14px;height:11px;margin-left:-1px}.tag.lead svg{display:block}
@@ -67,7 +67,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 .photo{position:fixed;top:58px;right:14px;font:800 18px "Barlow Condensed",sans-serif;letter-spacing:.08em;background:#c8102e;color:#fff;padding:6px 12px;text-transform:uppercase;opacity:0;transition:opacity .3s}
 .credit{position:fixed;right:10px;bottom:6px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:none}
-@media (max-width:420px){.bug b,.bug span,.bug i{font-size:11px!important;padding:4px 6px!important;white-space:nowrap}.bug i{min-width:50px!important}.bug{top:8px;left:8px}.order{top:36px!important;left:8px!important;width:84px!important;--rh:16px!important;font-size:11px!important}.order div{padding:1px 6px 1px 3px!important;gap:4px!important;grid-template-columns:14px 8px auto!important}.order div i{width:8px!important;height:8px!important}.tag{height:16px!important;font-size:11px!important;padding:0 5px 0 2px!important}.tag i{min-width:13px!important;height:13px!important;font-size:10px!important}.ctl{bottom:6px!important;right:6px!important;left:6px;gap:3px!important;flex-wrap:nowrap!important;justify-content:flex-end}.ctl button{font-size:10px!important;padding:3px 7px!important;min-height:26px!important;white-space:nowrap}.cap{font-size:13px!important;padding:5px 9px!important;bottom:40px!important;left:8px!important;right:8px!important;transform:none!important;margin:0 auto;width:fit-content;max-width:none!important;border-left-width:3px}.hint{font-size:12px;top:40px}.photo{top:36px;font-size:13px;right:8px}}
+@media (max-width:420px){.tag em{display:none}.bug b,.bug span,.bug i{font-size:11px!important;padding:4px 6px!important;white-space:nowrap}.bug i{min-width:50px!important}.bug{top:8px;left:8px}.order{top:36px!important;left:8px!important;width:84px!important;--rh:16px!important;font-size:11px!important}.order div{padding:1px 6px 1px 3px!important;gap:4px!important;grid-template-columns:14px 8px auto!important}.order div i{width:8px!important;height:8px!important}.tag{height:16px!important;font-size:11px!important;padding:0 5px 0 2px!important}.tag i{min-width:13px!important;height:13px!important;font-size:10px!important}.ctl{bottom:6px!important;right:6px!important;left:6px;gap:3px!important;flex-wrap:nowrap!important;justify-content:flex-end}.ctl button{font-size:10px!important;padding:3px 7px!important;min-height:26px!important;white-space:nowrap}.cap{font-size:13px!important;padding:5px 9px!important;bottom:40px!important;left:8px!important;right:8px!important;transform:none!important;margin:0 auto;width:fit-content;max-width:none!important;border-left-width:3px}.hint{font-size:12px;top:40px}.photo{top:36px;font-size:13px;right:8px}}
 @media (max-width:640px){.order{font-size:12px;top:52px;width:100px;--rh:19px}.order div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tag{height:19px;font-size:12px;padding:0 6px 0 2px}.tag i{min-width:15px;height:15px;font-size:11px}.ctl{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 20px)}.ctl button{padding:7px 11px;min-height:36px;font-size:13px}.bug b,.bug span,.bug i{font-size:13px;padding:5px 8px}.bug i{min-width:72px}.ctl{top:auto;bottom:14px;right:10px}.cap{bottom:70px}.credit{display:none}}
 </style>
 <div id="stage"></div>
@@ -130,15 +130,18 @@ function timeline(S){let k=S.frames.findIndex(fr=>Math.max(...fr)>=DIST-45);if(k
   const s=r=>{if(r<=0)return r;if(r>=x)return last+(r-x);let lo=0,hi=X.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(X[m]<=r)lo=m;else hi=m}return (lo+(r-X[lo])/(X[hi]-X[lo]))*dU};
   return{Ts,Te,end:x,s}}
 const at=(arr,t)=>{const f=t/DT,i=Math.max(0,Math.min(arr.length-1,Math.floor(f))),j=Math.min(arr.length-1,i+1),a=Math.max(0,Math.min(1,f-i));return arr[i].map((p,n)=>p+(arr[j][n]-p)*a)};
+// Every manager's horse has a racecourse name; commentary uses it with the manager in brackets.
+const HORSE={'André':'Rapid Ruling','Carlier':'Quiet Thunder','Connor':'Red Zone Runner','Darryl':'Midnight Audible','Dennis':'Dutch Courage','Eric-Jan':'Guillotine Gold','Gevers':'First Pick Fever','Matt':'Hail Mary Harbour','Melvin':'Silverlight Express','Thijs':'Late Kick Legend','Wesley':'Median Monarch','Ylon':'Waiver Wire'};
+const HN=i=>HORSE[NAMES[i]]||NAMES[i],HC=i=>HORSE[NAMES[i]]?HORSE[NAMES[i]]+' ('+NAMES[i]+')':NAMES[i];
 function calls(S){const ev=[{t:0.3,x:"And they're off in the Draft Stakes!"}];const lead=fr=>{let L=0;for(let i=1;i<S.N;i++)if(fr[i]>fr[L])L=i;return L};
   let said=-1,cand=-1,candT=0,lastT=-9,turn=false,str=false,f1=false;
   for(let k=0;k<S.frames.length;k+=5){const fr=S.frames[k],t=k*DT,L=lead(fr);if(fr[L]>=DIST)break;if(L!==cand){cand=L;candT=t}
     const by=fr.map((p,i)=>i).sort((a,b)=>fr[b]-fr[a]);
-    if(cand!==said&&t-candT>=1.2&&t-lastT>=3.4&&t>2.2){ev.push({t,x:said<0?NAMES[cand]+' breaks well and leads them away':NAMES[cand]+' goes to the front!'});said=cand;lastT=t}
-    if(!turn&&fr[L]>=170){turn=true;ev.push({t,x:'Into the bend: '+NAMES[by[0]]+' leads from '+NAMES[by[1]]+', '+NAMES[by[2]]+' on the rail'});lastT=t}
-    if(!str&&fr[L]>=405){str=true;ev.push({t,x:'They turn for home! '+NAMES[by[0]]+' in front, '+NAMES[by[1]]+' coming to challenge'});lastT=t}
-    if(!f1&&fr[L]>=DIST-200){f1=true;ev.push({t,x:'Inside the final furlong: '+(fr[by[0]]-fr[by[1]]<2.5?NAMES[by[0]]+' and '+NAMES[by[1]]+' locked together!':NAMES[by[0]]+' kicks clear!')});lastT=t}}
-  const o=S.order,f=S.fin;ev.push({t:f[o[0]],x:f[o[1]]-f[o[0]]<0.06?"They flash past the post together! It's a photo!":NAMES[o[0]]+' wins the Draft Stakes!'});return ev}
+    if(cand!==said&&t-candT>=1.2&&t-lastT>=3.4&&t>2.2){ev.push({t,x:said<0?HC(cand)+' breaks well and leads them away':HC(cand)+' goes to the front!'});said=cand;lastT=t}
+    if(!turn&&fr[L]>=170){turn=true;ev.push({t,x:'Into the bend: '+HC(by[0])+' leads from '+HC(by[1])+', '+HC(by[2])+' on the rail'});lastT=t}
+    if(!str&&fr[L]>=405){str=true;ev.push({t,x:'They turn for home! '+HC(by[0])+' in front, '+HC(by[1])+' coming to challenge'});lastT=t}
+    if(!f1&&fr[L]>=DIST-200){f1=true;ev.push({t,x:'Inside the final furlong: '+(fr[by[0]]-fr[by[1]]<2.5?HC(by[0])+' and '+HC(by[1])+' locked together!':HC(by[0])+' kicks clear!')});lastT=t}}
+  const o=S.order,f=S.fin;ev.push({t:f[o[0]],x:f[o[1]]-f[o[0]]<0.06?"They flash past the post together! It's a photo!":HC(o[0])+' wins the Draft Stakes!'});return ev}
 
 /* ---------- track geometry: oval, home straight along +x at z=0 ---------- */
 const R=82,SL=460,LANE=1.3,LOOP=2*SL+2*Math.PI*R,U0=SL+Math.PI*R+310,FINX=-400+(DIST-150-Math.PI*R);
@@ -305,7 +308,7 @@ function makeHorse(i){
   const reinG=new THREE.BufferGeometry();reinG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));const reins=new THREE.LineSegments(reinG,new THREE.LineBasicMaterial({color:0x2a1a10}));reins.frustumCulled=false;body.add(reins);
   const tag=document.createElement('div');tag.className='tag'+(NAMES[i]===ME?' me':'');const chip=document.createElement('i');chip.textContent=i+1;chip.style.background=SILK[i];if(SILK[i]==='#f3f3f3'||SILK[i]==='#ffcf2e')chip.className='lt';
   tag.insertAdjacentHTML('beforeend','<svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1 10h12l1-8-4 3-3-5-3 5-4-3z" fill="#d4a017" stroke="#5a4300" stroke-width=".8"/></svg>');
-  const nm=document.createElement('span');nm.textContent=NAMES[i];const stem=document.createElement('s');tag.prepend(chip);tag.append(nm,stem);$('tags').append(tag);
+  const nm=document.createElement('span');nm.textContent=HN(i);if(HORSE[NAMES[i]]){const mg=document.createElement('em');mg.textContent=NAMES[i];nm.append(' ',mg)}const stem=document.createElement('s');tag.prepend(chip);tag.append(nm,stem);$('tags').append(tag);
   scene.add(root);return{root,body,mesh,mixer,J,reins,tag,stem,chip,i,lane:laneOf(i),lv:0,ty:null}}
 
 const DN=phone?300:700,dpos=new Float32Array(DN*3),dvel=new Float32Array(DN*3),dlife=new Float32Array(DN);let dk=0;
@@ -403,7 +406,7 @@ function updateTags(o,show,dt){const W=innerWidth,H=innerHeight,rh=matchMedia('(
 let race=null,lastT=NOW(),ready=false;
 const laneOf=i=>0.4+i*LANE;
 function order(pos,fin,t){return pos.map((p,i)=>i).sort((a,b)=>{const fa=fin[a]<=t,fb=fin[b]<=t;return fa&&fb?fin[a]-fin[b]:fa?-1:fb?1:pos[b]-pos[a]})}
-const rows=NAMES.map((nm,i)=>{const d=document.createElement('div');if(nm===ME)d.className='me';const b=document.createElement('b');const c=document.createElement('i');c.style.background=SILK[i];const n=document.createElement('span');n.textContent=nm;d.append(b,c,n);d.onclick=()=>setFollow(i);d.title='Follow '+nm;$('order').append(d);return{d,b,k:-1}});
+const rows=NAMES.map((nm,i)=>{const d=document.createElement('div');d.dataset.horse=HN(i);if(nm===ME)d.className='me';const b=document.createElement('b');const c=document.createElement('i');c.style.background=SILK[i];const n=document.createElement('span');n.textContent=nm;d.append(b,c,n);d.onclick=()=>setFollow(i);d.title=HN(i)+' · tap to follow';$('order').append(d);return{d,b,k:-1}});
 setTimeout(()=>drawOrder(NAMES.map((n,i)=>i)),0);
 function markFollow(){rows.forEach((r,i)=>r.d.classList.toggle('fol',i===freeCam.follow))}
 const small=()=>matchMedia('(max-width:640px)').matches;
@@ -413,7 +416,7 @@ function start(seed,delay=6000,mode){seed=seed??newSeed();const S=simulate(seed,
   $('intro').hidden=true;$('result').hidden=true;doors.forEach(d=>d.rotation.y=0);shot='';if(delay>1500)say('The horses are loaded into the stalls for the Draft Stakes.',true);setCrowd(0.1)}
 function finish(){const {S,seed,mode}=race,o=S.order,f=S.fin;const box=$('resBox');box.replaceChildren();if(EMBED)try{parent.postMessage({dnfl:'done',seed},'*')}catch(e){}
   const h=document.createElement('h2');h.textContent=mode==='official'?'Official 2027 draft order':mode==='test'?'Test race result':mode==='practice'?'Practice result':'Result';const p=document.createElement('p');p.textContent=(mode==='official'?'Saved for good':'Not official · nothing is saved')+' · race number '+seed;const ol=document.createElement('ol');
-  o.forEach((i,k)=>{const li=document.createElement('li');const b=document.createElement('b');b.textContent='Pick '+(k+1);const c=document.createElement('i');c.style.background=SILK[i];const n=document.createElement('span');n.textContent=NAMES[i];const s=document.createElement('small');s.textContent=k?'+'+(f[i]-f[o[0]]).toFixed(2)+'s':f[i].toFixed(2)+'s';li.append(b,c,n,s);ol.append(li)});
+  o.forEach((i,k)=>{const li=document.createElement('li');const b=document.createElement('b');b.textContent='Pick '+(k+1);const c=document.createElement('i');c.style.background=SILK[i];const n=document.createElement('span');n.textContent=HN(i)+(HORSE[NAMES[i]]?' · '+NAMES[i]:'');const s=document.createElement('small');s.textContent=k?'+'+(f[i]-f[o[0]]).toFixed(2)+'s':f[i].toFixed(2)+'s';li.append(b,c,n,s);ol.append(li)});
   const row=document.createElement('div');row.className='row';const a=document.createElement('button');a.className='go';a.textContent='Run another race';a.onclick=()=>{try{synth&&synth.cancel()}catch(e){}start()};
   const r2=document.createElement('button');r2.textContent='Replay this race';r2.onclick=()=>{try{synth&&synth.cancel()}catch(e){}start(seed,4000,race.mode)};const r3=document.createElement('button');r3.textContent='Look around';r3.onclick=()=>{$('result').hidden=true;$('bRes').hidden=false;setFree(true)};if(EMBED)row.append(r2,r3);else row.append(a,r2,r3);box.append(h,p,ol,row);$('result').hidden=false}
 function frame(){const now=NOW(),dt=Math.min(0.05,Math.max(0,(now-lastT)/1000));lastT=now;if(!ready)return;
