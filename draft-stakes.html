@@ -29,6 +29,7 @@ canvas{display:block;width:100%;height:100%}
 .order div.fol{box-shadow:inset 0 0 0 2px #fff}
 .tags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}.order,.bug,.ctl,.cap,.photo,.hint,.veil{z-index:2}
 .tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 3px;background:#fbfaf6;color:#121212;border-radius:5px;font:700 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.45);will-change:transform;opacity:0;transition:opacity .2s}
+.ic{position:fixed;left:24px;bottom:30px;z-index:3;display:flex;align-items:stretch;max-width:calc(100vw - 48px);font-family:"Barlow Condensed",sans-serif;opacity:0;transform:translateX(-24px);transition:opacity .45s,transform .45s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}.ic.on{opacity:1;transform:none}.ic i{display:grid;place-items:center;min-width:64px;padding:0 10px;font:800 40px/1 "Barlow Condensed",sans-serif;font-style:normal;color:#fff}.ic i.lt{color:#111}.ic div{display:grid;align-content:center;gap:2px;background:rgba(8,10,8,.88);border-left:4px solid var(--gold);padding:10px 22px 10px 16px}.ic b{font-size:34px;line-height:1.05;color:#fff;letter-spacing:.01em}.ic span{font-size:15px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}.ic small{font-size:13px;color:rgba(255,255,255,.6);letter-spacing:.06em;text-transform:uppercase}@media (max-width:640px){#bSkip{position:fixed;top:8px;right:8px;z-index:4}.ic{left:10px;bottom:52px;max-width:calc(100vw - 20px)}.ic i{min-width:44px;font-size:28px}.ic b{font-size:22px}.ic span{font-size:12px}.ic small{font-size:11px}.ic div{padding:7px 14px 7px 11px}}
 .tag.on{opacity:1}.tag em{font-style:normal;font-weight:500;opacity:.6;font-size:.86em;margin-left:2px}.tag.me{background:var(--gold);color:#1b1505}
 .tag i{display:grid;place-items:center;min-width:17px;padding:0 3px;box-sizing:border-box;height:17px;border-radius:3px;font:800 12px/1 "Barlow Condensed",sans-serif;font-style:normal;color:#fff}
 .tag i.lt{color:#111;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
@@ -78,7 +79,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 <div class="hint" id="hint"></div>
 <div class="cap" id="cap"></div>
 <div class="flash" id="flash"></div>
-<div class="ctl"><button id="bRes" hidden>Results</button><button id="bCam" aria-pressed="false">TV camera</button><button id="bSound" aria-pressed="true">Sound on</button><button id="bVoice" aria-pressed="true">Commentary on</button></div>
+<div class="ic" id="ic" aria-live="polite"><i id="icN"></i><div><small id="icK"></small><b id="icH"></b><span id="icM"></span></div></div>
+<div class="ctl"><button id="bSkip" hidden>Skip introductions</button><button id="bRes" hidden>Results</button><button id="bCam" aria-pressed="false">TV camera</button><button id="bSound" aria-pressed="true">Sound on</button><button id="bVoice" aria-pressed="true">Commentary on</button></div>
 <div class="credit" id="credit">Horse model: three.js examples (ROME project, mirada)</div>
 <div class="veil" id="intro"><div class="card">
 <h1>The <em>Draft Stakes</em></h1>
@@ -344,6 +346,7 @@ function hooves(near,speed){if(!AC)return;hoofG.gain.setTargetAtTime(soundOn?Mat
 const synth=window.speechSynthesis;let voice=null;
 function pickVoice(){if(!synth)return;const vs=synth.getVoices();voice=vs.find(v=>/en-GB/i.test(v.lang)&&/daniel|arthur|george|male/i.test(v.name))||vs.find(v=>/en-GB/i.test(v.lang))||vs.find(v=>/en-(AU|IE)/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
 if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
+function speak(x){if(!voiceOn||!synth||CAP)return;try{synth.cancel();const u=new SpeechSynthesisUtterance(x);if(voice)u.voice=voice;u.rate=1.05;synth.speak(u)}catch(e){}}
 function say(x,urgent){const c=$('cap');c.textContent=x;c.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>c.classList.remove('on'),4200);
   if(!voiceOn||!synth||CAP)return;try{if(urgent)synth.cancel();const u=new SpeechSynthesisUtterance(x);if(voice)u.voice=voice;u.rate=urgent?1.2:1.1;u.pitch=1;synth.speak(u)}catch(e){}}
 
@@ -402,6 +405,23 @@ function updateTags(o,show,dt){const W=innerWidth,H=innerHeight,rh=matchMedia('(
     if(h.ty===null||snap||Math.abs(h.ty-y)>160)h.ty=y;else h.ty+=(y-h.ty)*Math.min(1,dt*10);
     t.style.transform='translate3d('+(it.x-w/2).toFixed(1)+'px,'+h.ty.toFixed(1)+'px,0)';const stem=Math.max(0,it.y-4-(h.ty+rh));h.stem.style.height=stem+'px';t.classList.add('on')}}
 
+/* ---------- parade: each runner introduced in front of the grandstand ---------- */
+const PARADE_S=DIST-70,PARADE_OFF=15.5;
+function introFrame(R0,ti,dt){const N=NAMES.length,k=Math.max(0,Math.min(N-1,Math.floor(ti/INTRO))),u=Math.max(0,ti-k*INTRO);
+  if(k!==R0.ik){R0.ik=k;const ic=$('ic');ic.classList.remove('on');
+    setTimeout(()=>{if(!race||race!==R0||R0.ik!==k)return;const n=$('icN');n.textContent=k+1;n.style.background=SILK[k];n.className=(SILK[k]==='#f3f3f3'||SILK[k]==='#ffcf2e')?'lt':'';
+      $('icK').textContent='Runner '+(k+1)+' of '+N;$('icH').textContent=HN(k);$('icM').textContent='Ridden by '+NAMES[k];ic.classList.add('on')},120);
+    speak('Number '+(k+1)+'. '+HN(k)+', ridden by '+NAMES[k]+'.');setCrowd(0.12)}
+  horses.forEach((h,i)=>{if(i===k){h.lane=PARADE_OFF;pose(h,PARADE_S,0,PARADE_OFF,false,dt,Math.sin(ti*1.3)*0.04);h.mixer.setTime(1.3)}else pose(h,-2.2,0,laneOf(i),false,dt,0)});
+  $('clock').textContent='Parade';drawOrder(NAMES.map((n,i)=>i));updateTags([],false,dt);
+  // slow arc around the horse, grandstand and crowd behind it
+  const P=racePt(PARADE_S,PARADE_OFF),a=-0.42+0.84*(u/INTRO),dist=(8.2-0.9*(u/INTRO))*Math.max(1,1.45/cam.aspect);
+  cam.position.set(P.x+P.dx*Math.sin(a)*dist,1.75+0.25*(u/INTRO),P.z-Math.cos(a)*dist);cam.lookAt(P.x,1.35,P.z);
+  if(Math.abs(cam.fov-30)>0.01){cam.fov=30;cam.updateProjectionMatrix()}
+  sun.target.position.set(P.x,0,P.z);sun.position.set(P.x+sunDir.x*120,sunDir.y*120,P.z+sunDir.z*120);
+  renderer.render(scene,cam)}
+$('bSkip').onclick=()=>{if(!race||!race.intro)return;race.t0=NOW()+PRE*1000;$('bSkip').hidden=true;if(EMBED)try{parent.postMessage({dnfl:'retime',seed:race.seed,startIn:PRE*1000},'*')}catch(e){}};
+
 /* ---------- race loop ---------- */
 let race=null,lastT=NOW(),ready=false;
 const laneOf=i=>0.4+i*LANE;
@@ -411,9 +431,10 @@ setTimeout(()=>drawOrder(NAMES.map((n,i)=>i)),0);
 function markFollow(){rows.forEach((r,i)=>r.d.classList.toggle('fol',i===freeCam.follow))}
 const small=()=>matchMedia('(max-width:640px)').matches;
 function drawOrder(o){const rh=parseFloat(getComputedStyle($('order')).getPropertyValue('--rh'))||24;o.forEach((i,k)=>{const r=rows[i];if(r.k!==k){r.k=k;r.b.textContent=k+1;r.d.style.transform='translateY('+(k*rh)+'px)'}})}
-function start(seed,delay=6000,mode){seed=seed??newSeed();const S=simulate(seed,12),T=timeline(S);race={seed,S,T,ev:calls(S),evi:0,t0:NOW()+delay,phase:delay<-1000?'run':'pre',count:-1,mode};
+const INTRO=5,PRE=6;
+function start(seed,delay=6000,mode,intro=false){seed=seed??newSeed();const S=simulate(seed,12),T=timeline(S);intro=intro&&delay>PRE*1000+800;$('bSkip').hidden=!intro;$('ic').classList.remove('on');race={intro,ik:-1,seed,S,T,ev:calls(S),evi:0,t0:NOW()+delay,phase:delay<-1000?'run':'pre',count:-1,mode};
   if(delay<0){const t=T.s(-delay/1000);while(race.evi<race.ev.length&&race.ev[race.evi].t<t-1)race.evi++}$('hint').classList.remove('on');clearTimeout(hint.t);$('bRes').hidden=true;freeCam.ready=false;
-  $('intro').hidden=true;$('result').hidden=true;doors.forEach(d=>d.rotation.y=0);shot='';if(delay>1500)say('The horses are loaded into the stalls for the Draft Stakes.',true);setCrowd(0.1)}
+  $('intro').hidden=true;$('result').hidden=true;doors.forEach(d=>d.rotation.y=0);shot='';if(intro)speak('Welcome to the Draft Stakes. Let us meet the runners.');else if(delay>1500)say('The horses are loaded into the stalls for the Draft Stakes.',true);setCrowd(0.1)}
 function finish(){const {S,seed,mode}=race,o=S.order,f=S.fin;const box=$('resBox');box.replaceChildren();if(EMBED)try{parent.postMessage({dnfl:'done',seed},'*')}catch(e){}
   const h=document.createElement('h2');h.textContent=mode==='official'?'Official 2027 draft order':mode==='test'?'Test race result':mode==='practice'?'Practice result':'Result';const p=document.createElement('p');p.textContent=(mode==='official'?'Saved for good':'Not official · nothing is saved')+' · race number '+seed;const ol=document.createElement('ol');
   o.forEach((i,k)=>{const li=document.createElement('li');const b=document.createElement('b');b.textContent='Pick '+(k+1);const c=document.createElement('i');c.style.background=SILK[i];const n=document.createElement('span');n.textContent=HN(i)+(HORSE[NAMES[i]]?' · '+NAMES[i]:'');const s=document.createElement('small');s.textContent=k?'+'+(f[i]-f[o[0]]).toFixed(2)+'s':f[i].toFixed(2)+'s';li.append(b,c,n,s);ol.append(li)});
@@ -423,6 +444,8 @@ function frame(){const now=NOW(),dt=Math.min(0.05,Math.max(0,(now-lastT)/1000));
   for(let i=0;i<DN;i++){if(dlife[i]>0){dlife[i]-=dt*0.8;dpos[i*3]+=dvel[i*3]*dt;dpos[i*3+1]+=dvel[i*3+1]*dt;dpos[i*3+2]+=dvel[i*3+2]*dt;dvel[i*3+1]-=0.5*dt;dvel[i*3]*=0.97;dvel[i*3+2]*=0.97;if(dlife[i]<=0)dpos[i*3+1]=-10}}dgeo.attributes.position.needsUpdate=true;
   if(!race){updateTags([],false,dt);horses.forEach((h,i)=>pose(h,-2.2,0,laneOf(i),false,dt,0));const g=racePt(-4,7),c=racePt(-26,-30);cam.position.set(c.x,6,c.z);cam.fov=26;cam.updateProjectionMatrix();cam.lookAt(g.x,1.2,g.z);renderer.render(scene,cam);return}
   const R0=race,rt=(now-R0.t0)/1000,S=R0.S,T=R0.T;
+  if(R0.intro&&rt<-PRE){introFrame(R0,rt+PRE+NAMES.length*INTRO,dt);return}
+  if(R0.intro&&R0.ik!==-2){R0.ik=-2;$('ic').classList.remove('on');$('bSkip').hidden=true;shot='';say('The horses are loaded into the stalls for the Draft Stakes.',true)}
   if(rt<0){const c=Math.ceil(-rt);if(c!==R0.count){R0.count=c;if(c===3)say('They are all in… and…',false)}horses.forEach((h,i)=>{h.lane=laneOf(i);h.lv=0;pose(h,-2.2,0,laneOf(i),false,dt,0)});$('clock').textContent='800m';drawOrder(NAMES.map((n,i)=>i));if(freeCam.on)freeView(-2,NAMES.map(()=>-2.2),dt);else direct('pre',0,0,dt,false,rt);updateTags(NAMES.map((n,i)=>i),true,dt);renderer.render(scene,cam);return}
   if(R0.phase==='pre'){R0.phase='run';clang();setTimeout(bell,150);setCrowd(0.28)}
   const done=rt>=T.end,t=T.s(Math.min(rt,T.end)),pos=at(S.frames,t),spd=at(S.speeds,t),slow=t>=T.Ts-0.2&&t<T.Te+0.3;
@@ -461,7 +484,7 @@ function applyMe(){rows.forEach((r,i)=>r.d.classList.toggle('me',NAMES[i]===ME))
 if(EMBED){$('intro').hidden=true;soundOn=false;voiceOn=false;$('bSound').textContent='Sound off';$('bSound').setAttribute('aria-pressed','false');$('bVoice').textContent='Commentary off';$('bVoice').setAttribute('aria-pressed','false');$('credit').hidden=true;
   if(document.fullscreenEnabled){const b=document.createElement('button');b.textContent='Full screen';b.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})};document.addEventListener('fullscreenchange',()=>{b.textContent=document.fullscreenElement?'Exit full screen':'Full screen'});$('bRes').before(b)}
   addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{};
-    if(d.dnfl==='run'&&ready&&typeof d.seed==='number'){try{synth&&synth.cancel()}catch(x){}start(d.seed,+d.delay||0,d.mode)}
+    if(d.dnfl==='run'&&ready&&typeof d.seed==='number'){try{synth&&synth.cancel()}catch(x){}start(d.seed,+d.delay||0,d.mode,!!d.intro)}
     else if(d.dnfl==='me'){ME=d.me||'';applyMe()}})}$('bRes').onclick=()=>{$('result').hidden=false;$('bRes').hidden=true};
 $('bSound').onclick=e=>{if(!AC)audioInit();if(AC&&AC.state==='suspended')AC.resume();soundOn=!soundOn;e.currentTarget.setAttribute('aria-pressed',soundOn);e.currentTarget.textContent=soundOn?'Sound on':'Sound off';if(AC){hoofG.gain.value=0;setCrowd(soundOn?0.2:0)}};
 $('bVoice').onclick=e=>{if(!voiceOn)try{synth&&synth.speak(new SpeechSynthesisUtterance(''))}catch(x){}voiceOn=!voiceOn;e.currentTarget.setAttribute('aria-pressed',voiceOn);e.currentTarget.textContent=voiceOn?'Commentary on':'Commentary off';if(!voiceOn)try{synth.cancel()}catch(x){}};

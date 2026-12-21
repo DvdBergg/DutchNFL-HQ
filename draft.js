@@ -106,8 +106,8 @@
       st.call = el('p', 'dr-call'); st.call.setAttribute('aria-live', 'polite');
       st.board = el('ol', 'dr-board');
       const ctrl = el('div', 'dr-ctrl');
-      st.bPractice = btn('dr-go', 'Practice race'); st.bReplay = btn('', 'Replay'); st.bReplay.hidden = true;
-      ctrl.append(st.bPractice, st.bReplay);
+      st.bPractice = btn('dr-go', 'Practice race'); st.bIntro = btn('', 'Practice race + introductions'); st.bReplay = btn('', 'Replay'); st.bReplay.hidden = true;
+      ctrl.append(st.bPractice, st.bIntro, st.bReplay);
       st.org = el('div', 'dr-org'); st.org.hidden = true;
       st.org.append(el('p', 'dr-org-h', 'Organiser controls (only you see these)'));
       const orow = el('div', 'dr-ctrl');
@@ -144,8 +144,10 @@
         // Only fetch three.js and the horses once the race area is actually on screen.
         if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); go(); } }); io.observe(st.frameWrap); st.io = io; } else go();
       };
-      st.sendRun = () => { const R = st.race; if (!R || st.view !== '3d') return; const delay = R.startPerf - performance.now(); if (delay < -(R.T.end * 1000 + 2000)) return; post({dnfl: 'run', seed: R.seed, mode: R.mode, delay}); };
-      st.onMsg = (e) => { if (!st.frame || e.source !== st.frame.contentWindow) return; const d = e.data || {}; if (d.dnfl === 'ready') { st.frameReady = true; post({dnfl: 'me', me: st.mine}); st.sendRun(); } };
+      st.sendRun = () => { const R = st.race; if (!R || st.view !== '3d') return; const delay = R.startPerf - performance.now(); if (delay < -(R.T.end * 1000 + 2000)) return; post({dnfl: 'run', seed: R.seed, mode: R.mode, delay, intro: !!R.intro}); };
+      st.onMsg = (e) => { if (!st.frame || e.source !== st.frame.contentWindow) return; const d = e.data || {}; if (d.dnfl === 'ready') { st.frameReady = true; post({dnfl: 'me', me: st.mine}); st.sendRun(); }
+        // Introductions skipped inside the race view: move the start forward here too, so the result appears on time.
+        if (d.dnfl === 'retime' && st.race && st.race.seed === d.seed && st.race.mode === 'practice') st.race.startPerf = performance.now() + (+d.startIn || 0); };
       window.addEventListener('message', st.onMsg);
       st.applyView = () => {
         const three = st.view === '3d';
@@ -320,6 +322,8 @@
       };
 
       st.bPractice.addEventListener('click', () => { const n = names(); if (!n.length) return; const r = {mode: 'practice', seed: newSeed(), runners: n, startPerf: performance.now() + 3200}; st.lastRace = r; st.run(r); });
+      // Every runner gets a 5-second introduction in front of the grandstand, then the usual 6-second start.
+      st.bIntro.addEventListener('click', () => { const n = names(); if (!n.length) return; const r = {mode: 'practice', seed: newSeed(), runners: n, intro: true, startPerf: performance.now() + n.length * 5000 + 6000}; st.lastRace = r; st.run(r); });
       st.bReplay.addEventListener('click', () => { const r = st.lastRace || st.race; if (!r) return; st.run({mode: r.mode, seed: r.seed, runners: r.runners, startPerf: performance.now() + 3200, startAt: r.startAt}); });
 
       // Shared races: the organiser writes one document; everyone's page plays it from the seed.
