@@ -73,3 +73,6 @@
 .dr-3dwrap[hidden], .dr-stage[hidden], .dr-call[hidden], .dr-board[hidden] { display: none; }
 .dr-3d { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border: 0; border-radius: 16px; background: #0c1410; }
 @media (max-width: 640px) { .dr-3dwrap { margin-inline: -12px; } .dr-3d { aspect-ratio: 3 / 4; max-height: 82vh; border-radius: 12px; } }
+
+.dr-3dfail { display: grid; gap: 6px; place-content: center; text-align: center; min-height: 220px; padding: 24px; border: 1px dashed var(--ff-line); border-radius: 16px; color: var(--ff-muted); font-size: 13px; }
+.dr-3dfail b { color: var(--ff-ink); font-size: 15px; }

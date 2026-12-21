@@ -94,10 +94,10 @@
       const wrap = el('div', 'dr-wrap');
       const top = el('div', 'dr-top'); st.badge = el('span', 'dr-badge'); st.status = el('span', 'dr-status');
       const seg = el('div', 'dr-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Race view');
-      st.v3 = btn('', '3D race'); st.v2 = btn('', 'Map'); seg.append(st.v3, st.v2); top.append(st.badge, st.status, seg);
+      st.v3 = btn('', '3D race'); st.v2 = btn('', 'Map'); seg.append(st.v3, st.v2); top.append(st.badge, st.status);
       let gl = false; try { const c = document.createElement('canvas'); gl = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) {}
       let saved = ''; try { saved = localStorage.getItem(VIEW_KEY) || ''; } catch (e) {}
-      st.view = gl ? (saved || '3d') : 'map'; if (!gl) seg.hidden = true;
+      st.view = '3d'; st.noGl = !gl;
       st.frameWrap = el('div', 'dr-3dwrap');
       st.stage = el('div', 'dr-stage'); st.svg = sv('svg', {class: 'dr-svg', role: 'img', 'aria-label': 'Race track'}); st.count = el('div', 'dr-count'); st.count.hidden = true; st.stage.append(st.svg, st.count);
       st.hint = el('p', 'dr-hint');
@@ -126,9 +126,12 @@
         if (window.DNFL_STAKES_HTML) return ok(window.DNFL_STAKES_HTML);
         const sc = document.createElement('script'); sc.src = 'draft-stakes.js'; sc.onload = () => (window.DNFL_STAKES_HTML ? ok(window.DNFL_STAKES_HTML) : no()); sc.onerror = no; document.head.append(sc);
       }));
-      const fallback = (f) => { if (st.frameReady || st.frame !== f) return; st.view = 'map'; st.frame = null; st.frameKey = ''; st.frameWrap.replaceChildren(); st.applyView(); st.geo = null; st.build(st.race ? st.race.runners : names()); st.status.textContent = 'The 3D race could not load here, so this is the map view'; };
+      // The 3D race is the only view. If a device cannot show it, say so; the result still appears below when the race ends.
+      const noRace = (why) => { const m = el('div', 'dr-3dfail'); m.append(el('b', null, 'The 3D race cannot play on this device'), el('span', null, why + ' The finishing order still appears below when the race ends.')); st.frameWrap.replaceChildren(m); };
+      const fallback = (f) => { if (st.frameReady || st.frame !== f) return; st.frame = null; st.failed = true; noRace('It did not load in time. Try reloading the page.'); };
       st.ensureFrame = (n) => {
-        if (st.view !== '3d' || !n.length) return;
+        if (st.view !== '3d' || !n.length || st.failed) return;
+        if (st.noGl) { if (!st.frameWrap.firstChild) noRace('This browser has 3D graphics (WebGL) turned off.'); return; }
         const key = n.join('|'); if (st.frame && st.frameKey === key) return; st.frameKey = key;
         const f = el('iframe', 'dr-3d'); f.title = 'Draft Stakes, 3D race'; f.setAttribute('allow', 'fullscreen; autoplay'); f.allowFullscreen = true;
         f.name = JSON.stringify({embed: 1, h: new URLSearchParams({r: key, me: st.mine, glb: GLB}).toString()});
@@ -263,7 +266,7 @@
 
       // Start (or join) a race. startPerf: performance.now() value when the gates open.
       st.run = (r) => {
-        cancelAnimationFrame(st.raf);
+        cancelAnimationFrame(st.raf); clearTimeout(st.tick);
         const S = simulate(r.seed, r.runners), T = timeline(S);
         st.race = {...r, S, T, names: r.runners, ev: calls(S, r.runners)};
         st.result.hidden = true; st.boardKey = ''; st.bReplay.hidden = true;
@@ -275,20 +278,21 @@
           if (now < 0) {
             const s = Math.ceil(-now); st.count.hidden = false; st.count.textContent = s <= 5 ? String(s) : 'Starts in ' + s + 's';
             st.status.textContent = R.mode === 'practice' ? 'Practice race, only on your screen' : 'Live for everyone with the page open';
-            st.call.textContent = 'The horses are going into the gates…'; st.place(R.S.frames[0].map(() => 0)); st.drawBoard(R.names.map((n, i) => i), R.names);
+            st.call.textContent = 'The horses are going into the gates…'; if (st.view !== '3d') { st.place(R.S.frames[0].map(() => 0)); st.drawBoard(R.names.map((n, i) => i), R.names); }
           } else {
             st.count.hidden = now > 1.2; if (!st.count.hidden) st.count.textContent = 'Go!';
             const t = R.T.s(Math.min(now, R.T.end)); st.lastSim = t;
             const pos = posAt(R.S, t);
             const fin = R.S.fin, order = pos.map((p, i) => i).sort((a, b) => (fin[a] <= t && fin[b] <= t ? fin[a] - fin[b] : fin[a] <= t ? -1 : fin[b] <= t ? 1 : pos[b] - pos[a]));
-            st.place(pos, order[0]); st.drawBoard(order, R.names);
+            if (st.view !== '3d') { st.place(pos, order[0]); st.drawBoard(order, R.names); }
             let c = R.ev[0].x; for (const e of R.ev) if (e.t <= t) c = e.x; st.call.textContent = c;
             st.stage.classList.toggle('slow', now >= R.T.Ts && t < R.T.Te);
             if (now >= R.T.end) { st.stage.classList.remove('slow'); st.status.textContent = R.mode === 'official' ? 'The official race is done' : 'Race finished'; st.showResult(R); st.bReplay.hidden = false; return; }
           }
-          st.raf = requestAnimationFrame(loop);
+          // With the 3D view on, this loop only keeps time for the result panel, so it ticks slowly.
+          if (st.view === '3d') st.tick = setTimeout(loop, 250); else st.raf = requestAnimationFrame(loop);
         };
-        st.raf = requestAnimationFrame(loop);
+        loop();
         st.sendRun();
       };
 
@@ -371,6 +375,6 @@
       if (Math.abs(w - st.w) > 4) { st.w = w; st.geo = null; }
       st.idle();
     },
-    unmount(root, st) { cancelAnimationFrame(st.raf); clearTimeout(st.fbT); if (st.io) st.io.disconnect(); window.removeEventListener('message', st.onMsg); st.subs.forEach((u) => { try { u(); } catch (e) {} }); }
+    unmount(root, st) { cancelAnimationFrame(st.raf); clearTimeout(st.tick); clearTimeout(st.fbT); if (st.io) st.io.disconnect(); window.removeEventListener('message', st.onMsg); st.subs.forEach((u) => { try { u(); } catch (e) {} }); }
   });
 })();
