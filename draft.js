@@ -3,7 +3,7 @@
 (() => {
   const DIST = 800, DT = 1 / 20, COUNT = 8000, SLOW = 0.4, GLB = '/_blob/44d7d79a8fb2b447edbc8871fabecfcb', VIEW_KEY = 'dnfl-raceview', PATH_B = 'draft2027/broadcast', PATH_O = 'draft2027/official';
   // Racecourse names for each manager's horse (same list as the 3D race).
-  const HORSE = {"André":"Rapid Ruling","Carlier":"Quiet Thunder","Connor":"Red Zone Runner","Darryl":"Midnight Audible","Dennis":"Dutch Courage","Eric-Jan":"Guillotine Gold","Gevers":"First Pick Fever","Matt":"Hail Mary Harbour","Melvin":"Silverlight Express","Thijs":"Late Kick Legend","Wesley":"Median Monarch","Ylon":"Waiver Wire"};
+  const HORSE = {"André": "Winx", "Carlier": "American Pharoah", "Connor": "Red Rum", "Darryl": "Desert Orchid", "Dennis": "Phar Lap", "Eric-Jan": "Arkle", "Gevers": "Frankel", "Matt": "Enable", "Melvin": "Sea The Stars", "Thijs": "Secretariat", "Wesley": "Seabiscuit", "Ylon": "Black Caviar"};
   const SILKS = ['#c8102e', '#f46036', '#ffcf2e', '#138a7e', '#1f6fd1', '#6a2cb0', '#ff5fa2', '#05b386', '#f3f3f3', '#0b2f7a', '#f58200', '#7cbf1e'];
   const COATS = ['#7a4520', '#4a2a14', '#94612f', '#2b1a10', '#6b3a1c', '#5c3a1e', '#3d2617', '#8a5a2b', '#a0522d', '#33211a', '#704214', '#4e3524'];
   const NS = 'http://www.w3.org/2000/svg';
