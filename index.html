@@ -875,7 +875,7 @@ window.dash = (() => {
 .br-h span { font-size: 12px; color: var(--ff-muted); }
 .br-h.now b { color: var(--ff-accent); }
 .br-h.now b::after { content: "This week"; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; letter-spacing: .04em; color: var(--ff-pill-ink, #0b0b0c); background: var(--ff-accent); vertical-align: 1px; }
-.br-cell { position: relative; display: flex; align-items: center; padding: 14px 0 4px; }
+.br-cell { position: relative; display: flex; align-items: center; padding: 6px 0; }
 .br-cell.r1 { --line: color-mix(in srgb, var(--ff-muted) 45%, transparent); }
 .br-cell.j::before { content: ""; position: absolute; left: calc(var(--gap) * -1); width: calc(var(--gap) / 2); top: 25%; bottom: 25%; border: 2px solid color-mix(in srgb, var(--ff-muted) 40%, transparent); border-left: 0; border-radius: 0 10px 10px 0; }
 .br-cell.j::after { content: ""; position: absolute; left: calc(var(--gap) / -2); width: calc(var(--gap) / 2); top: 50%; border-top: 2px solid color-mix(in srgb, var(--ff-muted) 40%, transparent); }
@@ -883,7 +883,7 @@ window.dash = (() => {
 .br-m { position: relative; width: 100%; display: grid; gap: 2px; padding: 8px 10px 8px 8px; border: 1px solid var(--ff-line); border-radius: 14px; background: var(--ff-soft); }
 .br-m.me { border-color: var(--ff-accent); box-shadow: 0 0 0 1px var(--ff-accent); }
 .br-m.final-rd { border-width: 2px; border-color: color-mix(in srgb, var(--ff-accent) 60%, var(--ff-line)); }
-.br-st { position: absolute; top: -9px; right: 10px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; background: var(--ff-bg, #0b0b0c); border: 1px solid var(--ff-line); color: var(--ff-muted); }
+.br-st { justify-self: end; margin: 0 0 2px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border: 1px solid var(--ff-line); color: var(--ff-muted); line-height: 18px; }
 .br-st.live { color: #ff5a5a; border-color: #ff5a5a; }
 .br-st.live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #ff5a5a; vertical-align: 1px; animation: brPulse 1.4s ease-in-out infinite; }
 @keyframes brPulse { 50% { opacity: .25; } }
@@ -2190,7 +2190,7 @@ window.dash = (() => {
         cell.style.gridColumn = ci + 1; cell.style.gridRow = (2 + k * per) + ' / span ' + per;
         const live = m.status === 'live', done = !!m.winner;
         const box = mk('div', 'br-m' + (m.team_a === LG_ME || m.team_b === LG_ME ? ' me' : '') + (rd === last ? ' final-rd' : ''));
-        if (done) box.append(mk('span', 'br-st', 'Final')); else if (live) box.append(mk('span', 'br-st live', 'Live'));
+        if (done) box.append(mk('span', 'br-st', 'Final')); else if (live) box.append(mk('span', 'br-st live', 'Live')); else box.append(mk('span', 'br-st', 'Week ' + m.week));
         const sa = +m.score_a || 0, sb = +m.score_b || 0;
         [[m.seed_a, m.team_a, m.score_a, m.tbd_a, sa > sb], [m.seed_b, m.team_b, m.score_b, m.tbd_b, sb > sa]].forEach(([sd, t, sc, tbd, ahead]) => {
           if (!t) { const r = mk('div', 'br-t tbd'); r.append(mk('b', null, '·'), mk('span', 'who', tbd || (rd === last ? 'Semifinal winner' : 'To be decided'))); box.append(r); return; }
