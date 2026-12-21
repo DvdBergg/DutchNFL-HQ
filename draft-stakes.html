@@ -93,7 +93,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
 <script>
 {
-const HP=new URLSearchParams(location.hash.slice(1)),EMBED=new URLSearchParams(location.search).has('embed');
+const NM=(()=>{try{return JSON.parse(window.name)||{}}catch(e){return{}}})(),HP=new URLSearchParams(location.hash.slice(1)||NM.h||''),EMBED=new URLSearchParams(location.search).has('embed')||!!NM.embed;
 let NAMES=['André','Carlier','Connor','Darryl','Dennis','Eric-Jan','Gevers','Matt','Melvin','Thijs','Wesley','Ylon'];
 {const r=(HP.get('r')||'').split('|').filter(Boolean);if(r.length===12)NAMES=r}
 let ME=EMBED?(HP.get('me')||''):'Dennis';
@@ -383,7 +383,7 @@ function freeView(pack,s,dt){const T=focusPoint(pack);const base=trackYaw(freeCa
     if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved<6)return;if(!freeCam.on)setFree(true);freeCam.yaw-=dx*0.006;freeCam.pitch=Math.max(0.04,Math.min(1.45,freeCam.pitch+dy*0.005))}
     else if(ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0>0){if(!freeCam.on)setFree(true);freeCam.dist=Math.max(4,Math.min(160,freeCam.dist*pinch0/d))}pinch0=d}});
   const up=e=>{ptrs.delete(e.pointerId);pinch0=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  el.addEventListener('wheel',e=>{e.preventDefault();if(!freeCam.on)setFree(true);freeCam.dist=Math.max(4,Math.min(160,freeCam.dist*Math.exp(e.deltaY*0.0012)))},{passive:false})}
+  el.addEventListener('wheel',e=>{if(!freeCam.on)return;e.preventDefault();freeCam.dist=Math.max(4,Math.min(160,freeCam.dist*Math.exp(e.deltaY*0.0012)))},{passive:false})}
 
 /* ---------- name tags: crisp HTML labels that stack instead of overlapping ---------- */
 const V3=new THREE.Vector3();
@@ -404,6 +404,7 @@ let race=null,lastT=NOW(),ready=false;
 const laneOf=i=>0.4+i*LANE;
 function order(pos,fin,t){return pos.map((p,i)=>i).sort((a,b)=>{const fa=fin[a]<=t,fb=fin[b]<=t;return fa&&fb?fin[a]-fin[b]:fa?-1:fb?1:pos[b]-pos[a]})}
 const rows=NAMES.map((nm,i)=>{const d=document.createElement('div');if(nm===ME)d.className='me';const b=document.createElement('b');const c=document.createElement('i');c.style.background=SILK[i];const n=document.createElement('span');n.textContent=nm;d.append(b,c,n);d.onclick=()=>setFollow(i);d.title='Follow '+nm;$('order').append(d);return{d,b,k:-1}});
+setTimeout(()=>drawOrder(NAMES.map((n,i)=>i)),0);
 function markFollow(){rows.forEach((r,i)=>r.d.classList.toggle('fol',i===freeCam.follow))}
 const small=()=>matchMedia('(max-width:640px)').matches;
 function drawOrder(o){const rh=parseFloat(getComputedStyle($('order')).getPropertyValue('--rh'))||24;o.forEach((i,k)=>{const r=rows[i];if(r.k!==k){r.k=k;r.b.textContent=k+1;r.d.style.transform='translateY('+(k*rh)+'px)'}})}
@@ -447,7 +448,7 @@ function loop(t){requestAnimationFrame(loop);const a=performance.now();frame();
   if(loop.l){fAcc+=a-loop.l;fN++;if(fN>=90){const avg=fAcc/fN;fAcc=fN=0;const max=Math.min(devicePixelRatio,phone?1.6:2);
     if(avg>21&&pr>0.85){pr=Math.max(0.85,pr-0.15);renderer.setPixelRatio(pr);resize()}else if(avg<14&&pr<max){pr=Math.min(max,pr+0.1);renderer.setPixelRatio(pr);resize()}}}loop.l=a}
 window.__advance=(ms)=>{vclock+=ms;frame()};window.__start=(seed)=>start(seed);window.__state=()=>race?{rt:(NOW()-race.t0)/1000,end:race.T.end,ended:!!race.ended}:{};
-const GLBS=['Horse.glb',HP.get('glb')].filter(Boolean);function loadHorse(k){new THREE.GLTFLoader().load(GLBS[k],g=>{let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o});horseTpl=m;horseClip=g.animations[0];for(let i=0;i<12;i++)horses.push(makeHorse(i));ready=true;$('bGo').disabled=false;$('bGo').textContent='Load the stalls';$('load').textContent='Sound and commentary on. Mute them top right.';window.__ready=true;if(EMBED){hint('Waiting for a race. Start one below.',true);try{parent.postMessage({dnfl:'ready'},'*')}catch(e){}}if(!CAP)loop();else frame()},
+const GLBS=[HP.get('glb'),'Horse.glb'].filter(Boolean);function loadHorse(k){new THREE.GLTFLoader().load(GLBS[k],g=>{let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o});horseTpl=m;horseClip=g.animations[0];for(let i=0;i<12;i++)horses.push(makeHorse(i));ready=true;$('bGo').disabled=false;$('bGo').textContent='Load the stalls';$('load').textContent='Sound and commentary on. Mute them top right.';window.__ready=true;if(EMBED){hint('Waiting for a race. Start one below.',true);try{parent.postMessage({dnfl:'ready'},'*')}catch(e){}}if(!CAP)loop();else frame()},
   e=>{if(e.total)$('load').textContent='Loading the horses… '+Math.round(e.loaded/e.total*100)+'%'},()=>{if(k+1<GLBS.length)loadHorse(k+1);else{$('load').textContent='The horses could not be loaded. Reload the page to try again.';if(EMBED)hint('The racecourse could not load. Switch to the map below.',true)}})}loadHorse(0);
 $('bGo').onclick=()=>{if(!AC)audioInit();if(AC&&AC.state==='suspended')AC.resume();try{synth&&synth.speak(new SpeechSynthesisUtterance(''))}catch(e){}start()};
 $('bCam').onclick=()=>setFree(!freeCam.on);

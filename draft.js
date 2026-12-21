@@ -121,14 +121,23 @@
       wrap.append(top, st.frameWrap, st.stage, st.hint, st.call, st.board, ctrl, st.org, st.result, st.foot);
       // 3D view: the race page runs in a frame and plays the same seed; this tab stays in charge of the race.
       const post = (m) => { try { st.frame && st.frame.contentWindow && st.frame.contentWindow.postMessage(m, '*'); } catch (e) {} };
+      // The race page is loaded as a script and shown through srcdoc: the dashboard host refuses to frame its own pages by url.
+      const loadStakes = () => st.stakesP || (st.stakesP = new Promise((ok, no) => {
+        if (window.DNFL_STAKES_HTML) return ok(window.DNFL_STAKES_HTML);
+        const sc = document.createElement('script'); sc.src = 'draft-stakes.js'; sc.onload = () => (window.DNFL_STAKES_HTML ? ok(window.DNFL_STAKES_HTML) : no()); sc.onerror = no; document.head.append(sc);
+      }));
+      const fallback = (f) => { if (st.frameReady || st.frame !== f) return; st.view = 'map'; st.frame = null; st.frameKey = ''; st.frameWrap.replaceChildren(); st.applyView(); st.geo = null; st.build(st.race ? st.race.runners : names()); st.status.textContent = 'The 3D race could not load here, so this is the map view'; };
       st.ensureFrame = (n) => {
         if (st.view !== '3d' || !n.length) return;
         const key = n.join('|'); if (st.frame && st.frameKey === key) return; st.frameKey = key;
-        const f = el('iframe', 'dr-3d'); f.title = 'Draft Stakes, 3D race'; f.loading = 'lazy'; f.setAttribute('allow', 'fullscreen; autoplay'); f.allowFullscreen = true;
-        f.src = 'draft-stakes.html?embed#' + new URLSearchParams({r: key, me: st.mine, glb: GLB}).toString();
+        const f = el('iframe', 'dr-3d'); f.title = 'Draft Stakes, 3D race'; f.setAttribute('allow', 'fullscreen; autoplay'); f.allowFullscreen = true;
+        f.name = JSON.stringify({embed: 1, h: new URLSearchParams({r: key, me: st.mine, glb: GLB}).toString()});
         st.frame = f; st.frameReady = false; st.frameWrap.replaceChildren(f);
-        // If the 3D page never reports in (blocked or failed), fall back to the map for this visit.
-        f.addEventListener('load', () => { clearTimeout(st.fbT); st.fbT = setTimeout(() => { if (!st.frameReady && st.frame === f) { st.view = 'map'; st.frame = null; st.frameKey = ''; st.frameWrap.replaceChildren(); st.applyView(); st.geo = null; st.build(st.race ? st.race.runners : names()); st.status.textContent = 'The 3D race could not load here, so this is the map view'; } }, 25000); });
+        const go = () => {
+          loadStakes().then((html) => { if (st.frame !== f) return; f.srcdoc = html; clearTimeout(st.fbT); st.fbT = setTimeout(() => fallback(f), 30000); }, () => fallback(f));
+        };
+        // Only fetch three.js and the horses once the race area is actually on screen.
+        if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); go(); } }); io.observe(st.frameWrap); st.io = io; } else go();
       };
       st.sendRun = () => { const R = st.race; if (!R || st.view !== '3d') return; const delay = R.startPerf - performance.now(); if (delay < -(R.T.end * 1000 + 2000)) return; post({dnfl: 'run', seed: R.seed, mode: R.mode, delay}); };
       st.onMsg = (e) => { if (!st.frame || e.source !== st.frame.contentWindow) return; const d = e.data || {}; if (d.dnfl === 'ready') { st.frameReady = true; post({dnfl: 'me', me: st.mine}); st.sendRun(); } };
@@ -362,6 +371,6 @@
       if (Math.abs(w - st.w) > 4) { st.w = w; st.geo = null; }
       st.idle();
     },
-    unmount(root, st) { cancelAnimationFrame(st.raf); clearTimeout(st.fbT); window.removeEventListener('message', st.onMsg); st.subs.forEach((u) => { try { u(); } catch (e) {} }); }
+    unmount(root, st) { cancelAnimationFrame(st.raf); clearTimeout(st.fbT); if (st.io) st.io.disconnect(); window.removeEventListener('message', st.onMsg); st.subs.forEach((u) => { try { u(); } catch (e) {} }); }
   });
 })();
