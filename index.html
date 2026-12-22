@@ -984,7 +984,7 @@ window.dash = (() => {
     </div>
     <div class="ff-section" id="lg-standings">
       <h2 class="ff-h2">Beat the Median standings</h2>
-      <p class="ff-note">Every week counts twice: your matchup, and your score against the league median. The best combined record after the regular season wins $100.</p>
+      <p class="ff-note">Every week counts twice: your matchup, and your score against the league median. Playoff weeks count too: the best combined record after week 17 wins $100.</p>
       <div class="br" data-draw="lg-btm-race" data-source="league_managers league_weeks">—</div>
       <div class="ff-table-wrap lg-wrap" data-draw="lg-standings" data-source="league_managers league_weeks">—</div>
     </div>
@@ -1003,7 +1003,7 @@ window.dash = (() => {
       <details class="ff-fold"><summary class="ff-fold-sum"><span class="ff-fold-head"><h2 class="ff-h2">League rules</h2><span class="ff-fold-line">Prizes, Beat the Median, Guillotine, draft and dues</span></span><span class="ff-fold-chev" aria-hidden="true"></span></summary>
       <div class="lg-rules">
         <div class="lg-rule"><b>Champion and runner-up</b><span class="lg-amt">$220 + shirt · $100</span><p>Decided through the fantasy playoffs at the end of the regular season.</p></div>
-        <div class="lg-rule"><b>Beat the Median</b><span class="lg-amt">$100</span><p>Each week you play your matchup and the league median. Beat the median for an extra win, fall below it for an extra loss. Win your matchup and beat the median: 2-0. Lose the matchup but beat the median: 1-1. Best record at the end of the regular season wins.</p></div>
+        <div class="lg-rule"><b>Beat the Median</b><span class="lg-amt">$100</span><p>Each week you play your matchup and the league median. Beat the median for an extra win, fall below it for an extra loss. Win your matchup and beat the median: 2-0. Lose the matchup but beat the median: 1-1. The playoff weeks count as well: best record after week 17 wins.</p></div>
         <div class="lg-rule"><b>Guillotine</b><span class="lg-amt">$50</span><p>The lowest-scoring team each week is eliminated from the Guillotine. You keep playing in the league for the championship. The last team remaining wins.</p></div>
         <div class="lg-rule"><b>Highest weekly team score</b><span class="lg-amt">$50</span><p>The single biggest team score of the regular season. Only one week matters.</p></div>
         <div class="lg-rule"><b>Highest individual player score</b><span class="lg-amt">$50</span><p>The manager whose player posts the highest fantasy total in a single game wins. Example: Ja'Marr Chase scores 47.8 in Week 9 and nobody beats it all season.</p></div>
@@ -2236,7 +2236,7 @@ window.dash = (() => {
       ? m.winner + ' beat ' + (m.winner === m.team_a ? m.team_b : m.team_a) + ' ' + f2(Math.max(m.score_a, m.score_b)) + '–' + f2(Math.min(m.score_a, m.score_b))
       : m.team_a + ' v ' + m.team_b + (m.proj_a != null ? ' (proj ' + Math.round(m.proj_a) + '–' + Math.round(m.proj_b) + ')' : '')).join(', ')).join(' · ') + '.';
   });
-  // Every playoff week: all twelve scores against the league median (for fun; Beat the Median itself ended with the regular season)
+  // Every playoff week: all twelve scores against the league median (Beat the Median runs through the playoffs)
   dash.draw('lg-po-week', (el) => {
     const d = dash.data('league_playoffs'); if (d.status !== 'ok') { el.textContent = ''; return; }
     const rows = d.data.filter((r) => r.bracket === 'scores'); if (!rows.length) { el.textContent = ''; return; }
