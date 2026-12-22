@@ -902,6 +902,24 @@ window.dash = (() => {
 .br-t.tbd { color: var(--ff-muted); font-size: 12.5px; }
 .br-t.tbd span.who { grid-column: 2 / span 3; font-style: italic; }
 .br-trophy { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ff-accent); margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--ff-line); }
+.br-t span.sc.pj { font-size: 12px; font-weight: 600; color: var(--ff-muted); }
+.pw { margin: 18px 0 0; padding: 14px 14px 12px; border: 1px solid var(--ff-line); border-radius: 14px; background: var(--ff-soft); }
+.pw:empty { display: none; }
+.pw-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+.pw-h b { font-size: 14px; color: var(--ff-ink); }
+.pw-h span { font-size: 12px; color: var(--ff-muted); }
+.pw-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 22px; }
+.pw-r { display: grid; grid-template-columns: 18px minmax(84px, auto) 1fr 52px; align-items: center; gap: 8px; min-height: 26px; }
+.pw-r b { font-size: 11px; color: var(--ff-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.pw-r .lg-tag { font-size: 12px; padding: 1px 8px; justify-self: start; }
+.pw-track { position: relative; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ff-muted) 14%, transparent); }
+.pw-track::after { content: ""; position: absolute; top: -4px; bottom: -4px; left: var(--med); width: 2px; border-radius: 1px; background: var(--ff-ink); opacity: .55; }
+.pw-bar { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: color-mix(in srgb, var(--ff-muted) 45%, transparent); }
+.pw-r.up .pw-bar { background: var(--ff-accent); }
+.pw-sc { font-size: 13px; font-weight: 700; color: var(--ff-ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.pw-r.up .pw-sc { color: var(--ff-ink); }
+.pw-r.me .pw-sc { color: var(--ff-accent); }
+@media (max-width: 760px) { .pw-list { grid-template-columns: minmax(0, 1fr); } }
 .br-foot { margin: 10px 0 0; font-size: 12px; color: var(--ff-muted); }
 .br-swipe { display: none; margin: 0 0 8px; font-size: 12px; color: var(--ff-muted); }
 @media (max-width: 760px) { .br-swipe { display: block; } .br { --gap: 28px; grid-template-columns: repeat(3, 268px); min-width: 0; } .br-t { gap: 5px; } .br-pill { padding: 2px 5px; font-size: 10px; } }
@@ -911,6 +929,7 @@ window.dash = (() => {
       <p class="ff-note">Eight teams, three weeks, one champion. Seeds come from the final regular-season standings, and the bracket is reseeded after every round: the highest seed left always plays the lowest.</p>
       <p class="br-swipe">Swipe sideways for the semifinals and the final.</p>
       <div class="br-scroll"><div class="br" data-draw="lg-bracket" data-source="league_playoffs">—</div></div>
+      <div class="pw" data-draw="lg-po-week" data-source="league_playoffs"></div>
       <p class="br-foot" data-draw="lg-br-foot" data-source="league_playoffs">Not in the playoffs: Darryl, Melvin, André and Matt play the consolation ladder.</p>
     </div>
     
@@ -1693,7 +1712,7 @@ window.dash = (() => {
     const st = STATUS[p.injury] || [p.injury, 'warn'];
     const status = mk('span', 'ff-pc-status ' + st[1], st[0]);
     const facts = mk('dl', 'ff-pc-facts');
-    [['Elig', p.slot === 'Bench' || p.slot === 'IR' ? p.pos : p.slot], ['Manager', MANAGER[p.owner] || p.owner], ['Status', status], ['Week 9', p.opp + ' · ' + p.game]].forEach(([k, v]) => {
+    [['Elig', p.slot === 'Bench' || p.slot === 'IR' ? p.pos : p.slot], ['Manager', MANAGER[p.owner] || p.owner], ['Status', status], ['This week', p.opp + (p.game ? ' · ' + p.game : '')]].forEach(([k, v]) => {
       const dd = mk('dd'); if (v instanceof Node) dd.append(v); else dd.textContent = v;
       facts.append(mk('dt', null, k), dd);
     });
@@ -2197,7 +2216,8 @@ window.dash = (() => {
           const won = done && m.winner === t, lost = done && m.winner !== t;
           const r = mk('div', 'br-t' + (won ? ' win' : lost ? ' lose' : (live && ahead ? ' lead' : '')));
           const pill = won ? mk('span', 'br-pill w', rd === last ? 'Champion' : 'Winner') : lost ? mk('span', 'br-pill x', 'Eliminated') : mk('span');
-          r.append(mk('b', null, sd ? String(sd) : ''), lgTag(t), pill, mk('span', 'sc', fmt(sc)));
+          const pj = sd === m.seed_a && t === m.team_a ? m.proj_a : m.proj_b, scEl = (sc == null || sc === '') && pj != null ? mk('span', 'sc pj', 'proj ' + fmt(pj)) : mk('span', 'sc', fmt(sc));
+          r.append(mk('b', null, sd ? String(sd) : ''), lgTag(t), pill, scEl);
           box.append(r);
         });
         if (rd === last) box.append(mk('div', 'br-trophy', m.winner ? '🏆 ' + m.winner + ' is the DutchNFL champion' : '🏆 Winner is the DutchNFL champion and takes the biggest pot'));
@@ -2210,10 +2230,26 @@ window.dash = (() => {
   });
   dash.draw('lg-br-foot', (el) => {
     const d = dash.data('league_playoffs'); if (d.status !== 'ok') return;
-    const c = d.data.filter((r) => r.bracket === 'consolation');
-    if (!c.length) return;
-    const fmt = (v) => (v == null || v === '' ? '–' : (+v).toFixed(2));
-    el.textContent = 'Consolation ladder, week ' + c[0].week + ': ' + c.map((m) => m.team_a + ' ' + fmt(m.score_a) + ' – ' + fmt(m.score_b) + ' ' + m.team_b + (m.winner ? ' (' + m.winner + ' wins)' : m.status === 'live' ? ' (live)' : '')).join(' · ') + '.';
+    const c = d.data.filter((r) => r.bracket === 'consolation'); if (!c.length) return;
+    const f2 = (v) => (+v).toFixed(2), wks = [...new Set(c.map((m) => +m.week))].sort((a, b) => a - b);
+    el.textContent = 'Outside the title race · ' + wks.map((w) => 'week ' + w + ': ' + c.filter((m) => +m.week === w).map((m) => m.winner
+      ? m.winner + ' beat ' + (m.winner === m.team_a ? m.team_b : m.team_a) + ' ' + f2(Math.max(m.score_a, m.score_b)) + '–' + f2(Math.min(m.score_a, m.score_b))
+      : m.team_a + ' v ' + m.team_b + (m.proj_a != null ? ' (proj ' + Math.round(m.proj_a) + '–' + Math.round(m.proj_b) + ')' : '')).join(', ')).join(' · ') + '.';
+  });
+  // Every playoff week: all twelve scores against the league median (for fun; Beat the Median itself ended with the regular season)
+  dash.draw('lg-po-week', (el) => {
+    const d = dash.data('league_playoffs'); if (d.status !== 'ok') { el.textContent = ''; return; }
+    const rows = d.data.filter((r) => r.bracket === 'scores'); if (!rows.length) { el.textContent = ''; return; }
+    const wk = Math.max(...rows.map((r) => +r.week)), w = rows.filter((r) => +r.week === wk).sort((a, b) => b.score_a - a.score_a), med = +w[0].median, hi = w[0].score_a;
+    const head = mk('div', 'pw-h'); head.append(mk('b', null, 'Week ' + wk + ' scores'), mk('span', null, 'League median ' + med.toFixed(2) + ' · ' + w.filter((r) => r.score_a > med).length + ' of ' + w.length + ' beat it'));
+    const list = mk('div', 'pw-list'); list.style.setProperty('--med', (med / hi * 100).toFixed(2) + '%');
+    w.forEach((r, k) => {
+      const row = mk('div', 'pw-r' + (r.score_a > med ? ' up' : ' down') + (r.team_a === LG_ME ? ' me' : ''));
+      const bar = mk('span', 'pw-bar'); bar.style.width = (r.score_a / hi * 100).toFixed(2) + '%';
+      row.append(mk('b', null, String(k + 1)), lgTag(r.team_a), mk('span', 'pw-track'), mk('span', 'pw-sc', (+r.score_a).toFixed(2)));
+      row.children[2].append(bar); list.append(row);
+    });
+    el.replaceChildren(head, list);
   });
   dash.draw('lg-po-note', (el) => { const left = Math.max(0, LG_REG - lgWeeksPlayed()); el.textContent = 'The top 8 of 12 make the playoffs, seeded on matchup record and then points scored. ' + (left ? left + ' regular-season week' + (left === 1 ? '' : 's') + ' left; the playoffs run weeks 15 to 17.' : 'The regular season is over; the playoffs run weeks 15 to 17.'); });
   dash.draw('lg-playoffs', (el) => {
